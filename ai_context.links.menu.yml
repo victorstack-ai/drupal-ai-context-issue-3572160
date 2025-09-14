@@ -1,0 +1,20 @@
+ai_context.collection:
+  title: 'AI Context'
+  description: 'Create and manage reusable AI Context documents.'
+  route_name: entity.ai_context.collection
+  parent: ai.admin_settings
+  weight: 0
+
+ai_context.settings:
+  title: 'AI Context Settings'
+  description: 'Configure AI Context routing strategy and budgets.'
+  route_name: ai_context.settings
+  parent: ai.admin_settings
+  weight: 10
+
+ai_context.pools:
+  title: 'AI Context Pools'
+  description: 'Assign AI Contexts to sub-agents.'
+  route_name: ai_context.pools
+  parent: ai.admin_settings
+  weight: 15
