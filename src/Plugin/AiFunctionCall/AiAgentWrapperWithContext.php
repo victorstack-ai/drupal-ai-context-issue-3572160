@@ -39,7 +39,7 @@ final class AiAgentWrapperWithContext extends BaseWrapper implements ExecutableF
       $configuration,
       $plugin_id,
       $plugin_definition,
-      new ContextDefinitionNormalizer(),
+      $container->get('ai.context_definition_normalizer'),
       $container->get('plugin.manager.ai_agents'),
       $container->get('ai.provider'),
       $container->get('entity_type.manager'),
