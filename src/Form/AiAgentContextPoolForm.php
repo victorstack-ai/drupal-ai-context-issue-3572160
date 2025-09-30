@@ -9,7 +9,9 @@ use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Link;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 final class AiAgentContextPoolForm extends ConfigFormBase {
@@ -153,10 +155,13 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       $tag_terms = $row_data['tag_terms'];
       $inclusion_type = $row_data['inclusion_type'];
 
-      // Context name column
+      // Context name column: link to the context edit form.
       $form['contexts_table'][$context_id]['context'] = [
         '#type' => 'item',
-        '#markup' => '<strong>' . $context->label() . '</strong>',
+        '#markup' => Link::fromTextAndUrl(
+          $context->label(),
+          Url::fromRoute('entity.ai_context.edit_form', ['ai_context' => $context_id])
+        )->toString(),
       ];
 
       // Description column
