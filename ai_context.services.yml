@@ -15,7 +15,9 @@ services:
 
   ai_context.renderer:
     class: Drupal\ai_context\Service\AiContextRenderer
-    arguments: ['@entity_type.manager']
+    arguments:
+      - '@entity_type.manager'
+      - '@ai.text_chunker'
 
   ai_context.selector:
     class: Drupal\ai_context\Service\AiContextSelector

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\ai_context\Service;
 
+use Drupal\ai\Utility\TextChunker;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 
 /**
@@ -13,6 +14,7 @@ final class AiContextRenderer {
 
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly TextChunker $textChunker,
   ) {}
 
   /**
@@ -36,7 +38,10 @@ final class AiContextRenderer {
       $title = (string) $e->label();
       $tags = implode(', ', (array) ($e->get('tags') ?? []));
       $content = trim((string) $e->get('content'));
-      $snippet = mb_substr($content, 0, 800);
+      // 3.5 does do token padding for all newer models.
+      $this->textChunker->setModel('gpt-3.5-turbo');
+      $snippets = $this->textChunker->chunkText($content, $maxTokens, 0);
+      $snippet = $snippets[0] ?? '';
       $block = "- ID: $id\n  Title: $title\n  Tags: $tags\n  Guidance:\n" . $this->indent($snippet, 4);
       $tokens = (int) (mb_strlen($block) / 4.0);
       if ($acc + $tokens > $maxTokens) {
