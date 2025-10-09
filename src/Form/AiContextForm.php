@@ -79,8 +79,9 @@ final class AiContextForm extends EntityForm {
         'target_bundles' => ['ai_context_tags'],
       ],
       '#tags' => TRUE,
+      '#required' => TRUE,
       '#default_value' => array_values($default_terms),
-      '#description' => $this->t('Optional taxonomy tags from the AI Context Tags vocabulary.'),
+      '#description' => $this->t('Taxonomy tags from the AI Context Tags vocabulary.'),
     ];
 
     return $form;
