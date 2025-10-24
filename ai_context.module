@@ -14,7 +14,7 @@ function ai_context_ai_function_call_info_alter(array &$definitions): void {
   }
   $agentsWithPools = [];
   foreach ($agents as $map) {
-    if (!empty($map['id']) && !empty($map['contexts'])) {
+    if (!empty($map['id']) && (!empty($map['contexts']) || !empty($map['always_include']))) {
       $agentsWithPools['ai_agents::ai_agent::' . $map['id']] = TRUE;
     }
   }
