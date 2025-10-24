@@ -63,7 +63,7 @@ final class AiContextSelector {
     $final = array_slice(array_values(array_unique(array_merge($always, $ranked))), 0, max(1, $limit));
 
     // Render text (empty if none).
-    $maxTokens = (int) ($this->configFactory->get('ai_context.settings')->get('max_tokens') ?? 1200);
+    $maxTokens = $maxOverride ?? (int) ($this->configFactory->get('ai_context.settings')->get('max_tokens') ?? 1200);
     $text = !empty($final) ? $this->renderer->render($final, $maxTokens) : '';
 
     return ['ids' => $final, 'text' => $text];
