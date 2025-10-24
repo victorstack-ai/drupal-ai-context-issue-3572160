@@ -7,5 +7,4 @@ package: AI
 dependencies:
   - ai:ai
   - ai_agents:ai_agents
-  - taxonomy:taxonomy
-
+  - drupal:taxonomy
