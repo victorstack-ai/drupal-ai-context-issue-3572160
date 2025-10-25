@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\ai_context;
 
+use Drupal\Component\Utility\Unicode;
 use Drupal\Core\Config\Entity\ConfigEntityListBuilder;
 use Drupal\Core\Entity\EntityInterface;
 
@@ -17,7 +18,7 @@ final class AiContextListBuilder extends ConfigEntityListBuilder {
    */
   public function buildHeader(): array {
     $header['label'] = $this->t('Label');
-    $header['id'] = $this->t('Machine name');
+    $header['description'] = $this->t('Description');
     $header['tags'] = $this->t('Tags');
     return $header + parent::buildHeader();
   }
@@ -28,7 +29,7 @@ final class AiContextListBuilder extends ConfigEntityListBuilder {
   public function buildRow(EntityInterface $entity): array {
     /** @var \Drupal\ai_context\Entity\AiContext $entity */
     $row['label'] = $entity->label();
-    $row['id'] = $entity->id();
+    $row['description'] = Unicode::truncate($entity->get('description'), 400);
 
     // Load tag labels instead of showing IDs
     $tag_ids = $entity->get('tags') ?? [];
