@@ -3,32 +3,6 @@
 use Drupal\Core\Form\FormStateInterface;
 
 /**
- * Implements hook_ai_function_call_info_alter().
- */
-function ai_context_ai_function_call_info_alter(array &$definitions): void {
-  // Swap the class used for sub-agent tools that have pools configured.
-  $config = \Drupal::config('ai_context.agent_pools');
-  $agents = (array) ($config->get('agents') ?? []);
-  if (empty($agents)) {
-    return;
-  }
-  $agentsWithPools = [];
-  foreach ($agents as $map) {
-    if (!empty($map['id']) && (!empty($map['contexts']) || !empty($map['always_include']))) {
-      $agentsWithPools['ai_agents::ai_agent::' . $map['id']] = TRUE;
-    }
-  }
-  if (!$agentsWithPools) {
-    return;
-  }
-  foreach ($definitions as $id => &$def) {
-    if (!empty($agentsWithPools[$id]) && !empty($def['class']) && $def['class'] === 'Drupal\\ai_agents\\Plugin\\AiFunctionCall\\AiAgentWrapper') {
-      $def['class'] = 'Drupal\\ai_context\\Plugin\\AiFunctionCall\\AiAgentWrapperWithContext';
-    }
-  }
-}
-
-/**
  * Implements hook_form_alter().
  */
 function ai_context_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {

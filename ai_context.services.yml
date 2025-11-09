@@ -29,7 +29,7 @@ services:
 
   ai_context.system_prompt_subscriber:
     class: Drupal\ai_context\EventSubscriber\SystemPromptSubscriber
-    arguments: ['@logger.channel.ai_context']
+    arguments: ['@ai_context.selector']
     tags:
       - { name: event_subscriber }
 

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Drupal\ai_context\EventSubscriber;
 
 use Drupal\ai_agents\Event\BuildSystemPromptEvent;
+use Drupal\ai_context\Service\AiContextSelector;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Drupal\Core\Logger\LoggerChannelInterface;
 
 final class SystemPromptSubscriber implements EventSubscriberInterface {
 
-  public function __construct(private readonly LoggerChannelInterface $logger) {}
+  public function __construct(private readonly AiContextSelector $selector) {}
 
   public static function getSubscribedEvents(): array {
     return [
@@ -19,14 +19,22 @@ final class SystemPromptSubscriber implements EventSubscriberInterface {
   }
 
   public function onPreSystemPrompt(BuildSystemPromptEvent $event): void {
-    $tokens = $event->getTokens();
-    if (!isset($tokens['ai_context']['render']) || empty($tokens['ai_context']['render'])) {
+    $agentId = $event->getAgentId();
+    $prompt = $event->getSystemPrompt();
+    if ($agentId && $prompt) {
+      $result = $this->selector->select($prompt, $agentId);
+      if (!empty($result['text'])) {
+        $contextPrompt = (string) $result['text'];
+      }
+    }
+    if (!isset($contextPrompt)) {
       return;
     }
     $append = "\n\nThe following site-specific context applies to this task. Use it strictly when relevant; do not override user intent.\n";
     $append .= "-----------------------------------------------\n";
-    $append .= (string) $tokens['ai_context']['render'];
+    $append .= $contextPrompt;
     $append .= "-----------------------------------------------\n";
-    $event->setSystemPrompt($event->getSystemPrompt() . $append);
+    $event->setSystemPrompt($prompt . $append);
   }
+
 }
