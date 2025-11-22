@@ -12,8 +12,21 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Link;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+/**
+ * Configure AI Context pools.
+ */
 final class AiContextPoolsForm extends ConfigFormBase {
 
+  /**
+   * Constructs an AiContextPoolsForm object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed config manager.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   */
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typedConfigManager,
@@ -22,6 +35,9 @@ final class AiContextPoolsForm extends ConfigFormBase {
     parent::__construct($config_factory, $typedConfigManager);
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('config.factory'),
@@ -30,19 +46,28 @@ final class AiContextPoolsForm extends ConfigFormBase {
     );
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function getFormId(): string {
     return 'ai_context_pools_overview_form';
   }
 
+  /**
+   * {@inheritdoc}
+   */
   protected function getEditableConfigNames(): array {
     return ['ai_context.agent_pools'];
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $agents = $this->entityTypeManager->getStorage('ai_agent')->loadMultiple();
     $pools = $this->config('ai_context.agent_pools')->get('agents') ?? [];
 
-    // Index pools by agent ID for quick lookup
+    // Index pools by agent ID for quick lookup.
     $pools_by_agent = [];
     foreach ($pools as $pool) {
       if (!empty($pool['id'])) {
@@ -125,12 +150,15 @@ final class AiContextPoolsForm extends ConfigFormBase {
       '#empty' => $this->t('No AI Agents found. You need to create AI Agents before configuring their contexts.'),
     ];
 
-    // Don't show submit button since this is just a listing
+    // Don't show submit button since this is just a listing.
     return $form;
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
-    // No submission needed for overview form
+    // No submission needed for overview form.
   }
 
 }

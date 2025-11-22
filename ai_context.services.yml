@@ -32,4 +32,3 @@ services:
     arguments: ['@ai_context.selector']
     tags:
       - { name: event_subscriber }
-

@@ -12,6 +12,18 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
  */
 final class AiContextSelector {
 
+  /**
+   * Constructs an AiContextSelector object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The config factory.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   * @param \Drupal\ai_context\Service\AiContextRouter $router
+   *   The AI context router.
+   * @param \Drupal\ai_context\Service\AiContextRenderer $renderer
+   *   The AI context renderer.
+   */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
     private readonly EntityTypeManagerInterface $entityTypeManager,
@@ -22,10 +34,21 @@ final class AiContextSelector {
   /**
    * Selects context IDs and renders a compact block.
    *
-   * - If neither a pool nor always_include is configured for the agent, returns none.
+   * - If neither a pool nor always_include is configured for the agent, returns
+   * none.
    * - Always respects max_contexts; always_include entries are prepended.
    *
+   * @param string $task
+   *   The task description / user prompt.
+   * @param string $agentId
+   *   The agent ID.
+   * @param array $alwaysParam
+   *   The always include parameters.
+   * @param int|null $maxOverride
+   *   The maximum override.
+   *
    * @return array{ids: string[], text: string}
+   *   The selected context IDs and text.
    */
   public function select(string $task, string $agentId = '', array $alwaysParam = [], ?int $maxOverride = NULL): array {
     $poolIds = [];
@@ -68,5 +91,5 @@ final class AiContextSelector {
 
     return ['ids' => $final, 'text' => $text];
   }
-}
 
+}

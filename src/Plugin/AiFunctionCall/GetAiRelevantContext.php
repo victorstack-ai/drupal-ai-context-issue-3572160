@@ -7,6 +7,7 @@ namespace Drupal\ai_context\Plugin\AiFunctionCall;
 use Drupal\ai\Attribute\FunctionCall;
 use Drupal\ai\Base\FunctionCallBase;
 use Drupal\ai\Service\FunctionCalling\ExecutableFunctionCallInterface;
+use Drupal\ai\Service\FunctionCalling\FunctionCallInterface;
 use Drupal\ai_context\Service\AiContextSelector;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Plugin\Context\ContextDefinition;
@@ -53,13 +54,15 @@ final class GetAiRelevantContext extends FunctionCallBase implements ExecutableF
 
   /**
    * The high-level selector service.
+   *
+   * @var \Drupal\ai_context\Service\AiContextSelector
    */
   protected AiContextSelector $selector;
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): \Drupal\ai\Service\FunctionCalling\FunctionCallInterface|static {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): FunctionCallInterface|static {
     /** @var static $instance */
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->selector = $container->get('ai_context.selector');
@@ -84,4 +87,5 @@ final class GetAiRelevantContext extends FunctionCallBase implements ExecutableF
     $output = "Selected AI Context IDs: " . implode(', ', $result['ids']) . "\n\n" . (string) $result['text'];
     $this->setOutput($output);
   }
+
 }

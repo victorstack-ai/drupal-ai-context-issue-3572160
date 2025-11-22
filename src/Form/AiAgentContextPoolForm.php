@@ -14,8 +14,21 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
+/**
+ * Configure AI Agent context pool settings.
+ */
 final class AiAgentContextPoolForm extends ConfigFormBase {
 
+  /**
+   * Constructs an AiAgentContextPoolForm object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
+   *   The typed config manager.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   */
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typedConfigManager,
@@ -24,6 +37,9 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
     parent::__construct($config_factory, $typedConfigManager);
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('config.factory'),
@@ -32,14 +48,29 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
     );
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function getFormId(): string {
     return 'ai_agent_context_pool_form';
   }
 
+  /**
+   * {@inheritdoc}
+   */
   protected function getEditableConfigNames(): array {
     return ['ai_context.agent_pools'];
   }
 
+  /**
+   * Gets the title for the form.
+   *
+   * @param string|null $ai_agent
+   *   The AI agent ID.
+   *
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+   *   The form title.
+   */
   public function getTitle($ai_agent = NULL): TranslatableMarkup {
     if (!$ai_agent) {
       return $this->t('Configure contexts');
@@ -57,13 +88,16 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
     ]);
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public function buildForm(array $form, FormStateInterface $form_state, $ai_agent = NULL): array {
     if (!$ai_agent) {
       $this->messenger()->addError($this->t('No agent specified.'));
       return $form;
     }
 
-    // Load the agent entity
+    // Load the agent entity.
     $agent_storage = $this->entityTypeManager->getStorage('ai_agent');
     $agent = $agent_storage->load($ai_agent);
 
@@ -72,12 +106,12 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       return $form;
     }
 
-    // Load contexts and existing configuration
+    // Load contexts and existing configuration.
     $context_storage = $this->entityTypeManager->getStorage('ai_context');
     $contexts = $context_storage->loadMultiple();
     $pools = $this->config('ai_context.agent_pools')->get('agents') ?? [];
 
-    // Find current agent's configuration
+    // Find current agent's configuration.
     $current_config = [];
     foreach ($pools as $pool) {
       if ($pool['id'] === $ai_agent) {
@@ -86,13 +120,13 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       }
     }
 
-    // Prepare contexts with their tags for table display
+    // Prepare contexts with their tags for table display.
     $context_rows = [];
     foreach ($contexts as $context) {
       $context_id = $context->id();
       $tags = $context->get('tags') ?? [];
 
-      // Get tag terms and labels
+      // Get tag terms and labels.
       $tag_terms = [];
       if (!empty($tags)) {
         $terms = $this->entityTypeManager->getStorage('taxonomy_term')->loadMultiple($tags);
@@ -101,11 +135,12 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
         }
       }
 
-      // Determine current inclusion type
+      // Determine current inclusion type.
       $inclusion_type = 'none';
       if (in_array($context_id, $current_config['always_include'] ?? [])) {
         $inclusion_type = 'always';
-      } elseif (in_array($context_id, $current_config['contexts'] ?? [])) {
+      }
+      elseif (in_array($context_id, $current_config['contexts'] ?? [])) {
         $inclusion_type = 'relevance';
       }
 
@@ -116,7 +151,7 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       ];
     }
 
-    // Build form with standard Drupal classes
+    // Build form with standard Drupal classes.
     $agent_description = $agent->get('description') ?? '';
 
     if (!empty($agent_description)) {
@@ -132,12 +167,12 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       '#open' => FALSE,
       'content' => [
         '#markup' => '<p>' . $this->t('<strong>Not included:</strong> The context will not be provided to this agent.') . '</p>'
-          . '<p>' . $this->t('<strong>Include when relevant:</strong> The context will be provided when it matches the current task or user request.') . '</p>'
-          . '<p>' . $this->t('<strong>Always include:</strong> The context will always be provided to the agent, regardless of the task.') . '</p>',
+        . '<p>' . $this->t('<strong>Include when relevant:</strong> The context will be provided when it matches the current task or user request.') . '</p>'
+        . '<p>' . $this->t('<strong>Always include:</strong> The context will always be provided to the agent, regardless of the task.') . '</p>',
       ],
     ];
 
-    // Build contexts table
+    // Build contexts table.
     $form['contexts_table'] = [
       '#type' => 'table',
       '#header' => [
@@ -149,7 +184,7 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       '#empty' => $this->t('No contexts available.'),
     ];
 
-    // Add context rows to table
+    // Add context rows to table.
     foreach ($context_rows as $context_id => $row_data) {
       $context = $row_data['context'];
       $tag_terms = $row_data['tag_terms'];
@@ -164,14 +199,14 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
         )->toString(),
       ];
 
-      // Description column
+      // Description column.
       $context_description = $context->get('description');
       $form['contexts_table'][$context_id]['description'] = [
         '#type' => 'item',
         '#markup' => !empty($context_description) ? '<span class="description">' . $context_description . '</span>' : '<em>' . $this->t('No description') . '</em>',
       ];
 
-      // Tags column with commas
+      // Tags column with commas.
       $tags_markup = '';
       if (!empty($tag_terms)) {
         $tag_labels = [];
@@ -185,7 +220,7 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
         '#markup' => $tags_markup ?: '<em>' . $this->t('No tags') . '</em>',
       ];
 
-      // Inclusion type dropdown
+      // Inclusion type dropdown.
       $form['contexts_table'][$context_id]['inclusion'] = [
         '#type' => 'select',
         '#options' => [
@@ -198,24 +233,26 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       ];
     }
 
-    // Store agent ID for form submission
+    // Store agent ID for form submission.
     $form['agent_id'] = [
       '#type' => 'value',
       '#value' => $ai_agent,
     ];
 
-    // Add custom styling
+    // Add custom styling.
     $form['#attached']['library'][] = 'ai_context/admin';
 
     return parent::buildForm($form, $form_state);
   }
 
-
+  /**
+   * {@inheritdoc}
+   */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $agent_id = $form_state->getValue('agent_id');
     $pools = $this->config('ai_context.agent_pools')->get('agents') ?? [];
 
-    // Collect contexts from table select values
+    // Collect contexts from table select values.
     $contexts_table = $form_state->getValue('contexts_table');
     $all_contexts = [];
     $all_always_include = [];
@@ -227,14 +264,16 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
         case 'relevance':
           $all_contexts[] = $context_id;
           break;
+
         case 'always':
           $all_always_include[] = $context_id;
           break;
+
         // 'none' case - do nothing, context won't be included
       }
     }
 
-    // Update or add the agent's configuration
+    // Update or add the agent's configuration.
     $found = FALSE;
     foreach ($pools as &$pool) {
       if ($pool['id'] === $agent_id) {
@@ -245,7 +284,7 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       }
     }
 
-    // If not found, add new configuration
+    // If not found, add new configuration.
     if (!$found) {
       $pools[] = [
         'id' => $agent_id,
@@ -262,7 +301,7 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       '@agent' => $agent_id,
     ]));
 
-    // Redirect back to the pools list
+    // Redirect back to the pools list.
     $form_state->setRedirect('ai_context.pools');
   }
 

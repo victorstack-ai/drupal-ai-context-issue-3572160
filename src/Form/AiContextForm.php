@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\ai_context\Form;
 
-use Drupal\Core\Entity\EntityForm;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Entity\EntityInterface;
-use Drupal\Core\Form\FormStateInterface;
 use Drupal\ai_context\Entity\AiContext;
+use Drupal\Core\Entity\EntityForm;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -16,10 +16,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class AiContextForm extends EntityForm {
 
+  /**
+   * Constructs an AiContextForm object.
+   *
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   */
   public function __construct(EntityTypeManagerInterface $entityTypeManager) {
     $this->entityTypeManager = $entityTypeManager;
   }
 
+  /**
+   * {@inheritdoc}
+   */
   public static function create(ContainerInterface $container): static {
     return new static($container->get('entity_type.manager'));
   }
@@ -54,7 +63,7 @@ final class AiContextForm extends EntityForm {
       '#title' => $this->t('Description'),
       '#default_value' => $entity->get('description') ?? '',
       '#rows' => 3,
-      '#description' => $this->t('Brief description of this context\'s purpose. Used for admin reference only.'),
+      '#description' => $this->t("Brief description of this context's purpose. Used for admin reference only."),
     ];
 
     $form['content'] = [
@@ -91,7 +100,7 @@ final class AiContextForm extends EntityForm {
    * {@inheritdoc}
    */
   protected function copyFormValuesToEntity(EntityInterface $entity, array $form, FormStateInterface $form_state): void {
-    // Handle tags field manually to prevent type mismatch
+    // Handle tags field manually to prevent type mismatch.
     $tags_value = $form_state->getValue('tags');
     if ($tags_value !== NULL) {
       $form_state->unsetValue('tags');
@@ -99,7 +108,7 @@ final class AiContextForm extends EntityForm {
 
     parent::copyFormValuesToEntity($entity, $form, $form_state);
 
-    // Process tags manually after parent call
+    // Process tags manually after parent call.
     if ($tags_value !== NULL) {
       $terms = (array) $tags_value;
       $tids = [];

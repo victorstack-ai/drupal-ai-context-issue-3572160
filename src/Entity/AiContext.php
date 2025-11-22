@@ -81,5 +81,5 @@ final class AiContext extends ConfigEntityBase {
    * @var string[]
    */
   protected array $tags = [];
-}
 
+}

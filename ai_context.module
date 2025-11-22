@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @file
+ * Hooks and custom functions for the AI Context module.
+ */
+
+use Drupal\ai_agents\Form\AiAgentForm;
 use Drupal\Core\Form\FormStateInterface;
 
 /**
@@ -7,7 +13,7 @@ use Drupal\Core\Form\FormStateInterface;
  */
 function ai_context_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
   $form_object = $form_state->getFormObject();
-  if ($form_object instanceof \Drupal\ai_agents\Form\AiAgentForm) {
+  if ($form_object instanceof AiAgentForm) {
     // Build options list of ai_context entities.
     $storage = \Drupal::entityTypeManager()->getStorage('ai_context');
     $options = [];

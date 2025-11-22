@@ -31,7 +31,7 @@ final class AiContextListBuilder extends ConfigEntityListBuilder {
     $row['label'] = $entity->label();
     $row['description'] = Unicode::truncate($entity->get('description'), 400);
 
-    // Load tag labels instead of showing IDs
+    // Load tag labels instead of showing IDs.
     $tag_ids = $entity->get('tags') ?? [];
     $tag_labels = [];
     if (!empty($tag_ids)) {

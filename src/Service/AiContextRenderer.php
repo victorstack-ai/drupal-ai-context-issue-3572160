@@ -12,16 +12,29 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
  */
 final class AiContextRenderer {
 
+  /**
+   * Constructs an AiContextRenderer object.
+   *
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   * @param \Drupal\ai\Utility\TextChunker $textChunker
+   *   The text chunker.
+   */
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly TextChunker $textChunker,
   ) {}
 
   /**
+   * Renders a compact, token-budgeted context block.
+   *
    * @param string[] $ids
    *   ai_context entity IDs.
    * @param int $maxTokens
    *   Rough token budget; this method applies naive truncation.
+   *
+   * @return string
+   *   The rendered context block.
    */
   public function render(array $ids, int $maxTokens = 1200): string {
     $entities = $this->entityTypeManager->getStorage('ai_context')->loadMultiple($ids);
@@ -58,9 +71,20 @@ final class AiContextRenderer {
     return "Site Context (selected):\n" . implode("\n\n", $out) . "\n";
   }
 
+  /**
+   * Indents a text block.
+   *
+   * @param string $text
+   *   The text to indent.
+   * @param int $spaces
+   *   The number of spaces to indent.
+   *
+   * @return string
+   *   The indented text.
+   */
   private function indent(string $text, int $spaces): string {
     $pad = str_repeat(' ', $spaces);
     return $pad . str_replace("\n", "\n$pad", $text);
   }
-}
 
+}

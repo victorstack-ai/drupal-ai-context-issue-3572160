@@ -5,16 +5,32 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Service;
 
 use Drupal\ai\AiProviderPluginManager;
+use Drupal\ai\OperationType\Chat\ChatInput;
+use Drupal\ai\OperationType\Chat\ChatMessage;
+use Drupal\ai\Utility\Tokenizer;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
-use Drupal\ai\Utility\Tokenizer;
 
 /**
  * Selects relevant AI Contexts for a given task and pool.
  */
 final class AiContextRouter {
 
+  /**
+   * Constructs an AiContextRouter object.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The config factory.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   * @param \Drupal\ai\Utility\Tokenizer $tokenizer
+   *   The tokenizer.
+   * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
+   *   The logger channel.
+   * @param \Drupal\ai\AiProviderPluginManager $aiProviderManager
+   *   The AI provider plugin manager.
+   */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
     private readonly EntityTypeManagerInterface $entityTypeManager,
@@ -66,6 +82,16 @@ final class AiContextRouter {
 
   /**
    * Simple keyword ranking with tag and term frequency overlap.
+   *
+   * @param string $task
+   *   The task description / user prompt.
+   * @param array $contexts
+   *   The contexts to rank.
+   * @param int $max
+   *   The maximum number of contexts to return.
+   *
+   * @return string[]
+   *   The ranked context IDs.
    */
   private function rankWithKeyword(string $task, array $contexts, int $max): array {
     $taskL = mb_strtolower($task);
@@ -97,6 +123,16 @@ final class AiContextRouter {
 
   /**
    * LLM-assisted ranking using compact prompt; falls back to keyword.
+   *
+   * @param string $task
+   *   The task description / user prompt.
+   * @param array $contexts
+   *   The contexts to rank.
+   * @param int $max
+   *   The maximum number of contexts to return.
+   *
+   * @return string[]
+   *   The ranked context IDs.
    */
   private function rankWithLlm(string $task, array $contexts, int $max): array {
     try {
@@ -126,9 +162,9 @@ final class AiContextRouter {
       ], JSON_UNESCAPED_UNICODE);
 
       $provider->setChatSystemRole($instruction);
-      $response = $provider->chat(new \Drupal\ai\OperationType\Chat\ChatInput([
-        new \Drupal\ai\OperationType\Chat\ChatMessage('user', $prompt),
-      ]), $modelId, ['ai_context','ai_context_router']);
+      $response = $provider->chat(new ChatInput([
+        new ChatMessage('user', $prompt),
+      ]), $modelId, ['ai_context', 'ai_context_router']);
 
       $text = $response->getNormalized()->getText();
       $ids = json_decode($text, TRUE);
@@ -144,5 +180,5 @@ final class AiContextRouter {
     }
     return $this->rankWithKeyword($task, $contexts, $max);
   }
-}
 
+}
