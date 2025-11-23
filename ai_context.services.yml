@@ -18,6 +18,7 @@ services:
     arguments:
       - '@entity_type.manager'
       - '@ai.text_chunker'
+      - '@config.factory'
 
   ai_context.selector:
     class: Drupal\ai_context\Service\AiContextSelector

@@ -2,3 +2,7 @@ administer ai context:
   title: 'Administer AI Context'
   description: 'Manage AI Context entities, settings, and pools.'
   restrict access: true
+administer ai global context:
+  title: 'Administer AI Global Context'
+  description: 'Edit the site-wide AI context.'
+  restrict access: true

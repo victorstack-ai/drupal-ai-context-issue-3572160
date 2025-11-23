@@ -67,3 +67,14 @@ ai_context.agent_pools:
             sequence:
               type: string
               label: 'AI Context ID'
+
+ai_context.global_context:
+  type: config_object
+  label: 'Global AI Context'
+  mapping:
+    description:
+      type: text
+      label: 'Description'
+    content:
+      type: text
+      label: 'Content (Markdown)'

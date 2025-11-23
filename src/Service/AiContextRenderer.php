@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Service;
 
 use Drupal\ai\Utility\TextChunker;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 
 /**
@@ -23,7 +24,23 @@ final class AiContextRenderer {
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly TextChunker $textChunker,
+    private readonly ConfigFactoryInterface $configFactory,
   ) {}
+
+  /**
+   * Renders global context content.
+   *
+   * @return string|null
+   *   Formatted global context block or NULL if none is configured.
+   */
+  public function renderGlobal(): ?string {
+    $globalConfig = $this->configFactory->get('ai_context.global_context');
+    $globalContent = trim((string) ($globalConfig->get('content') ?? ''));
+    if (empty($globalContent)) {
+      return NULL;
+    }
+    return "Global Site Context:\n" . $this->indent($globalContent, 2) . "\n\n";
+  }
 
   /**
    * Renders a compact, token-budgeted context block.

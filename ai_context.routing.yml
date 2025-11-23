@@ -6,6 +6,14 @@ ai_context.settings:
   requirements:
     _permission: 'administer ai context'
 
+ai_context.global:
+  path: '/admin/config/ai/ai-context/global'
+  defaults:
+    _form: '\Drupal\ai_context\Form\AiContextGlobalForm'
+    _title: 'Global AI Context'
+  requirements:
+    _permission: 'administer ai global context'
+
 ai_context.pools:
   path: '/admin/config/ai/ai-context/pools'
   defaults:

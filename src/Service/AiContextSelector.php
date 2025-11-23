@@ -37,6 +37,7 @@ final class AiContextSelector {
    * - If neither a pool nor always_include is configured for the agent, returns
    * none.
    * - Always respects max_contexts; always_include entries are prepended.
+   * - Global context is always included.
    *
    * @param string $task
    *   The task description / user prompt.
@@ -51,6 +52,12 @@ final class AiContextSelector {
    *   The selected context IDs and text.
    */
   public function select(string $task, string $agentId = '', array $alwaysParam = [], ?int $maxOverride = NULL): array {
+
+    // Check for global context and always include if configured.
+    $globalText = $this->renderer->renderGlobal();
+    $hasGlobalContext = !empty($globalText);
+
+    // Check for always included context.
     $poolIds = [];
     $alwaysCfg = [];
     if ($agentId !== '') {
@@ -68,7 +75,7 @@ final class AiContextSelector {
     $always = array_values(array_unique(array_merge($alwaysCfg, $alwaysParam)));
 
     // If nothing is defined at all, return none.
-    if (empty($poolIds) && empty($always)) {
+    if (!$hasGlobalContext && empty($poolIds) && empty($always)) {
       return ['ids' => [], 'text' => ''];
     }
 
@@ -85,10 +92,15 @@ final class AiContextSelector {
 
     $final = array_slice(array_values(array_unique(array_merge($always, $ranked))), 0, max(1, $limit));
 
-    // Render text (empty if none).
+    // Render regular context text (empty if none).
     $maxTokens = $maxOverride ?? (int) ($this->configFactory->get('ai_context.settings')->get('max_tokens') ?? 1200);
     $text = !empty($final) ? $this->renderer->render($final, $maxTokens) : '';
 
+    // Prepend global context if not empty.
+    if ($hasGlobalContext) {
+      $final[] = 'ai_context__global_context';
+      $text = $globalText . ($text ? "\n" . $text : '');
+    }
     return ['ids' => $final, 'text' => $text];
   }
 
