@@ -75,10 +75,10 @@ final class AiContextSettingsForm extends ConfigFormBase {
       '#default_value' => $config->get('strategy') ?? 'keyword',
     ];
 
-    $form['max_contexts'] = [
+    $form['max_context_items'] = [
       '#type' => 'number',
-      '#title' => $this->t('Max contexts to inject'),
-      '#default_value' => $config->get('max_contexts') ?? 3,
+      '#title' => $this->t('Max context items to inject'),
+      '#default_value' => $config->get('max_context_items') ?? 3,
       '#min' => 1,
       '#max' => 10,
     ];
@@ -139,7 +139,7 @@ final class AiContextSettingsForm extends ConfigFormBase {
 
     $this->configFactory->getEditable('ai_context.settings')
       ->set('strategy', $strategy)
-      ->set('max_contexts', (int) $form_state->getValue('max_contexts'))
+      ->set('max_context_items', (int) $form_state->getValue('max_context_items'))
       ->set('max_tokens', (int) $form_state->getValue('max_tokens'))
       ->set('provider_id', $provider_id)
       ->set('model_id', $model_id)

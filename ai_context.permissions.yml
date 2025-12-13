@@ -1,6 +1,6 @@
 administer ai context:
   title: 'Administer AI Context'
-  description: 'Manage AI Context entities, settings, and pools.'
+  description: 'Manage AI Context Item entities, settings, and pools.'
   restrict access: true
 administer ai global context:
   title: 'Administer AI Global Context'

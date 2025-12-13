@@ -1,5 +1,5 @@
 ai_context.settings:
-  path: '/admin/config/ai/ai-context/settings'
+  path: '/admin/config/ai/context/settings'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextSettingsForm'
     _title: 'AI Context Settings'
@@ -7,7 +7,7 @@ ai_context.settings:
     _permission: 'administer ai context'
 
 ai_context.global:
-  path: '/admin/config/ai/ai-context/global'
+  path: '/admin/config/ai/context/global'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextGlobalForm'
     _title: 'Global AI Context'
@@ -15,7 +15,7 @@ ai_context.global:
     _permission: 'administer ai global context'
 
 ai_context.pools:
-  path: '/admin/config/ai/ai-context/pools'
+  path: '/admin/config/ai/context/pools'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextPoolsForm'
     _title: 'AI Context Pools'
@@ -23,7 +23,7 @@ ai_context.pools:
     _permission: 'administer ai context'
 
 ai_context.agent_pool_edit:
-  path: '/admin/config/ai/ai-context/pools/{ai_agent}/edit'
+  path: '/admin/config/ai/context/pools/{ai_agent}/edit'
   defaults:
     _form: '\Drupal\ai_context\Form\AiAgentContextPoolForm'
     _title_callback: '\Drupal\ai_context\Form\AiAgentContextPoolForm::getTitle'
@@ -31,35 +31,35 @@ ai_context.agent_pool_edit:
     _permission: 'administer ai context'
     ai_agent: '[a-zA-Z0-9_]+'
 
-# AI Context entity routes
-entity.ai_context.collection:
-  path: '/admin/config/ai/contexts'
+# AI Context Item entity routes
+entity.ai_context_item.collection:
+  path: '/admin/config/ai/context/items'
   defaults:
-    _entity_list: 'ai_context'
-    _title: 'AI Contexts'
+    _entity_list: 'ai_context_item'
+    _title: 'AI Context Items'
   requirements:
     _permission: 'administer ai context'
 
-entity.ai_context.add_form:
-  path: '/admin/config/ai/contexts/add'
+entity.ai_context_item.add_form:
+  path: '/admin/config/ai/context/items/add'
   defaults:
-    _entity_form: 'ai_context.add'
-    _title: 'Add AI Context'
+    _entity_form: 'ai_context_item.add'
+    _title: 'Add AI Context Item'
   requirements:
-    _entity_create_access: 'ai_context'
+    _entity_create_access: 'ai_context_item'
 
-entity.ai_context.edit_form:
-  path: '/admin/config/ai/contexts/{ai_context}'
+entity.ai_context_item.edit_form:
+  path: '/admin/config/ai/context/items/{ai_context_item}/edit'
   defaults:
-    _entity_form: 'ai_context.edit'
+    _entity_form: 'ai_context_item.edit'
     _title_callback: '\Drupal\Core\Entity\Controller\EntityController::title'
   requirements:
-    _entity_access: 'ai_context.update'
+    _entity_access: 'ai_context_item.update'
 
-entity.ai_context.delete_form:
-  path: '/admin/config/ai/contexts/{ai_context}/delete'
+entity.ai_context_item.delete_form:
+  path: '/admin/config/ai/context/items/{ai_context_item}/delete'
   defaults:
-    _entity_form: 'ai_context.delete'
+    _entity_form: 'ai_context_item.delete'
     _title: 'Delete'
   requirements:
-    _entity_access: 'ai_context.delete'
+    _entity_access: 'ai_context_item.delete'

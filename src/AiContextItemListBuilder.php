@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Drupal\ai_context;
 
 use Drupal\Component\Utility\Unicode;
-use Drupal\Core\Config\Entity\ConfigEntityListBuilder;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\EntityListBuilder;
 
 /**
- * List builder for AI Context config entities.
+ * List builder for AI Context Item content entities.
  */
-final class AiContextListBuilder extends ConfigEntityListBuilder {
+final class AiContextItemListBuilder extends EntityListBuilder {
 
   /**
    * {@inheritdoc}
@@ -27,12 +27,15 @@ final class AiContextListBuilder extends ConfigEntityListBuilder {
    * {@inheritdoc}
    */
   public function buildRow(EntityInterface $entity): array {
-    /** @var \Drupal\ai_context\Entity\AiContext $entity */
+    /** @var \Drupal\ai_context\Entity\AiContextItem $entity */
     $row['label'] = $entity->label();
-    $row['description'] = Unicode::truncate($entity->get('description'), 400);
+    $description = $entity->getDescription();
+    // Strip HTML tags from description before truncating.
+    $description = strip_tags($description);
+    $row['description'] = Unicode::truncate($description, 400);
 
     // Load tag labels instead of showing IDs.
-    $tag_ids = $entity->get('tags') ?? [];
+    $tag_ids = $entity->getTagIds();
     $tag_labels = [];
     if (!empty($tag_ids)) {
       $terms = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadMultiple($tag_ids);
@@ -50,10 +53,11 @@ final class AiContextListBuilder extends ConfigEntityListBuilder {
    */
   public function render(): array {
     $build = parent::render();
-    $build['#empty'] = $this->t('There are no AI Contexts yet. <a href=":url">Add one</a>.', [
+    $build['#empty'] = $this->t('There are no AI Context Items yet. <a href=":url">Add one</a>.', [
       ':url' => $this->entityType->getLinkTemplate('add-form'),
     ]);
     return $build;
   }
 
 }
+

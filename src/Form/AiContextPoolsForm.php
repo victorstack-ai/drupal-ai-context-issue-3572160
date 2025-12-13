@@ -77,7 +77,7 @@ final class AiContextPoolsForm extends ConfigFormBase {
 
     $form['description'] = [
       '#type' => 'item',
-      '#markup' => '<p>' . $this->t('Configure AI Context assignments for each agent. Contexts provide additional information to agents at runtime.') . '</p>',
+      '#markup' => '<p>' . $this->t('Configure AI Context assignments for each agent. Context items provide additional information to agents at runtime.') . '</p>',
     ];
 
     $header = [
@@ -91,22 +91,22 @@ final class AiContextPoolsForm extends ConfigFormBase {
       $agent_id = $agent->id();
       $pool = $pools_by_agent[$agent_id] ?? [];
 
-      // Get context counts.
-      $assigned_contexts = $pool['contexts'] ?? [];
+      // Get context item counts.
+      $assigned_context_items = $pool['context_items'] ?? [];
       $always_include = $pool['always_include'] ?? [];
-      $assigned_count = count($assigned_contexts);
+      $assigned_count = count($assigned_context_items);
       $always_count = count($always_include);
 
       // Build context summary.
       $summary_parts = [];
       if ($assigned_count > 0) {
-        $summary_parts[] = $this->t('@count contexts assigned', ['@count' => $assigned_count]);
+        $summary_parts[] = $this->t('@count context items assigned', ['@count' => $assigned_count]);
       }
       if ($always_count > 0) {
         $summary_parts[] = $this->t('@count always included', ['@count' => $always_count]);
       }
 
-      $summary = !empty($summary_parts) ? implode(', ', $summary_parts) : $this->t('No contexts assigned');
+      $summary = !empty($summary_parts) ? implode(', ', $summary_parts) : $this->t('No context items assigned');
 
       $row = [
         'data' => [
@@ -131,7 +131,7 @@ final class AiContextPoolsForm extends ConfigFormBase {
           ],
           'operations' => [
             'data' => Link::createFromRoute(
-              $this->t('Configure contexts'),
+              $this->t('Configure context items'),
               'ai_context.agent_pool_edit',
               ['ai_agent' => $agent_id],
               ['attributes' => ['class' => ['button', 'button--small']]]
@@ -147,7 +147,7 @@ final class AiContextPoolsForm extends ConfigFormBase {
       '#type' => 'table',
       '#header' => $header,
       '#rows' => $rows,
-      '#empty' => $this->t('No AI Agents found. You need to create AI Agents before configuring their contexts.'),
+      '#empty' => $this->t('No AI Agents found. You need to create AI Agents before configuring their context items.'),
     ];
 
     // Don't show submit button since this is just a listing.

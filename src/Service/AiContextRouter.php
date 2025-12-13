@@ -13,7 +13,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 
 /**
- * Selects relevant AI Contexts for a given task and pool.
+ * Selects relevant AI Context Items for a given task and pool.
  */
 final class AiContextRouter {
 
@@ -58,22 +58,22 @@ final class AiContextRouter {
 
     $settings = $this->configFactory->get('ai_context.settings');
     $strategy = $settings->get('strategy') ?? 'keyword';
-    $max = (int) ($settings->get('max_contexts') ?? 3);
+    $max = (int) ($settings->get('max_context_items') ?? 3);
 
-    $contexts = $this->entityTypeManager->getStorage('ai_context')->loadMultiple($poolIds);
-    if (!$contexts) {
+    $context_items = $this->entityTypeManager->getStorage('ai_context_item')->loadMultiple($poolIds);
+    if (!$context_items) {
       return [];
     }
 
     $ranked = [];
     switch ($strategy) {
       case 'llm':
-        $ranked = $this->rankWithLlm($task, $contexts, $max);
+        $ranked = $this->rankWithLlm($task, $context_items, $max);
         break;
 
       case 'keyword':
       default:
-        $ranked = $this->rankWithKeyword($task, $contexts, $max);
+        $ranked = $this->rankWithKeyword($task, $context_items, $max);
         break;
     }
 
@@ -85,25 +85,28 @@ final class AiContextRouter {
    *
    * @param string $task
    *   The task description / user prompt.
-   * @param array $contexts
-   *   The contexts to rank.
+   * @param array $context_items
+   *   The context items to rank.
    * @param int $max
-   *   The maximum number of contexts to return.
+   *   The maximum number of context items to return.
    *
    * @return string[]
-   *   The ranked context IDs.
+   *   The ranked context item IDs.
    */
-  private function rankWithKeyword(string $task, array $contexts, int $max): array {
+  private function rankWithKeyword(string $task, array $context_items, int $max): array {
     $taskL = mb_strtolower($task);
     $scores = [];
-    foreach ($contexts as $id => $entity) {
+    foreach ($context_items as $id => $entity) {
       $score = 0;
-      $content = (string) $entity->get('content');
+      $content = $entity->getContent();
       $label = (string) $entity->label();
-      $tags = (array) ($entity->get('tags') ?? []);
-      foreach ($tags as $tag) {
-        if ($tag !== '') {
-          $score += str_contains($taskL, mb_strtolower((string) $tag)) ? 2 : 0;
+      $tag_ids = $entity->getTagIds();
+      // Load tag terms to get labels for matching.
+      $terms = $this->entityTypeManager->getStorage('taxonomy_term')->loadMultiple($tag_ids);
+      foreach ($terms as $term) {
+        $tag_label = mb_strtolower($term->label());
+        if ($tag_label !== '') {
+          $score += str_contains($taskL, $tag_label) ? 2 : 0;
         }
       }
       $score += substr_count($taskL, mb_strtolower($label)) * 3;
@@ -126,27 +129,27 @@ final class AiContextRouter {
    *
    * @param string $task
    *   The task description / user prompt.
-   * @param array $contexts
-   *   The contexts to rank.
+   * @param array $context_items
+   *   The context items to rank.
    * @param int $max
-   *   The maximum number of contexts to return.
+   *   The maximum number of context items to return.
    *
    * @return string[]
-   *   The ranked context IDs.
+   *   The ranked context item IDs.
    */
-  private function rankWithLlm(string $task, array $contexts, int $max): array {
+  private function rankWithLlm(string $task, array $context_items, int $max): array {
     try {
       $config = $this->configFactory->get('ai_context.settings');
       $providerId = (string) ($config->get('provider_id') ?? '');
       $modelId = (string) ($config->get('model_id') ?? '');
       if (!$providerId || !$modelId) {
-        return $this->rankWithKeyword($task, $contexts, $max);
+        return $this->rankWithKeyword($task, $context_items, $max);
       }
 
       $provider = $this->aiProviderManager->createInstance($providerId);
       $summaries = [];
-      foreach ($contexts as $id => $entity) {
-        $content = (string) $entity->get('content');
+      foreach ($context_items as $id => $entity) {
+        $content = $entity->getContent();
         $label = (string) $entity->label();
         $snippet = mb_substr(trim($content), 0, 280);
         $summaries[] = [
@@ -169,7 +172,7 @@ final class AiContextRouter {
       $text = $response->getNormalized()->getText();
       $ids = json_decode($text, TRUE);
       if (is_array($ids)) {
-        $ids = array_values(array_intersect(array_keys($contexts), array_map('strval', $ids)));
+        $ids = array_values(array_intersect(array_keys($context_items), array_map('strval', $ids)));
         if ($ids) {
           return $ids;
         }
@@ -178,7 +181,7 @@ final class AiContextRouter {
     catch (\Throwable $e) {
       $this->logger->warning('LLM routing failed, falling back to keyword: @m', ['@m' => $e->getMessage()]);
     }
-    return $this->rankWithKeyword($task, $contexts, $max);
+    return $this->rankWithKeyword($task, $context_items, $max);
   }
 
 }

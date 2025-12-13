@@ -54,7 +54,7 @@ final class AiContextRenderer {
    *   The rendered context block.
    */
   public function render(array $ids, int $maxTokens = 1200): string {
-    $entities = $this->entityTypeManager->getStorage('ai_context')->loadMultiple($ids);
+    $entities = $this->entityTypeManager->getStorage('ai_context_item')->loadMultiple($ids);
     if (!$entities) {
       return '';
     }
@@ -66,8 +66,9 @@ final class AiContextRenderer {
       }
       $e = $entities[$id];
       $title = (string) $e->label();
-      $tags = implode(', ', (array) ($e->get('tags') ?? []));
-      $content = trim((string) $e->get('content'));
+      $tag_ids = $e->getTagIds();
+      $tags = implode(', ', $tag_ids);
+      $content = trim($e->getContent());
       // 3.5 does do token padding for all newer models.
       $this->textChunker->setModel('gpt-3.5-turbo');
       $snippets = $this->textChunker->chunkText($content, $maxTokens, 0);

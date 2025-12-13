@@ -14,8 +14,8 @@ use Drupal\Core\Form\FormStateInterface;
 function ai_context_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
   $form_object = $form_state->getFormObject();
   if ($form_object instanceof AiAgentForm) {
-    // Build options list of ai_context entities.
-    $storage = \Drupal::entityTypeManager()->getStorage('ai_context');
+    // Build options list of ai_context_item entities.
+    $storage = \Drupal::entityTypeManager()->getStorage('ai_context_item');
     $options = [];
     foreach ($storage->loadMultiple() as $ctx) {
       $options[$ctx->id()] = $ctx->label();
@@ -38,21 +38,21 @@ function ai_context_form_alter(array &$form, FormStateInterface $form_state, str
       }
     }
 
-    $form['ai_context_pool']['ai_context_pool__contexts'] = [
+    $form['ai_context_pool']['ai_context_pool__context_items'] = [
       '#type' => 'select',
-      '#title' => t('Assigned AI Contexts'),
+      '#title' => t('Assigned AI Context Items'),
       '#multiple' => TRUE,
       '#options' => $options,
-      '#default_value' => (array) ($current_map['contexts'] ?? []),
-      '#description' => t('Select reusable context documents to form this agent’s pool. At runtime the system selects the most relevant ones to inject.'),
+      '#default_value' => (array) ($current_map['context_items'] ?? []),
+      '#description' => t("Select reusable context items to form this agent's pool. At runtime the system selects the most relevant ones to inject."),
     ];
     $form['ai_context_pool']['ai_context_pool__always_include'] = [
       '#type' => 'select',
-      '#title' => t('Always include contexts'),
+      '#title' => t('Always include context items'),
       '#multiple' => TRUE,
       '#options' => $options,
       '#default_value' => (array) ($current_map['always_include'] ?? []),
-      '#description' => t('Selected contexts will always be included first, before filling remaining slots with relevant items.'),
+      '#description' => t('Selected context items will always be included first, before filling remaining slots with relevant items.'),
     ];
 
     // Submit handler to persist mapping in ai_context.agent_pools.
@@ -69,14 +69,14 @@ function ai_context_ai_agent_form_submit_pool(array $form, FormStateInterface $f
   if ($agent_id === '') {
     return;
   }
-  $contexts = array_values(array_filter((array) ($values['ai_context_pool__contexts'] ?? [])));
+  $context_items = array_values(array_filter((array) ($values['ai_context_pool__context_items'] ?? [])));
   $always = array_values(array_filter((array) ($values['ai_context_pool__always_include'] ?? [])));
   $config = \Drupal::service('config.factory')->getEditable('ai_context.agent_pools');
   $agents = (array) ($config->get('agents') ?? []);
   $found = FALSE;
   foreach ($agents as &$map) {
     if (($map['id'] ?? '') === $agent_id) {
-      $map['contexts'] = $contexts;
+      $map['context_items'] = $context_items;
       $map['always_include'] = $always;
       $found = TRUE;
       break;
@@ -85,7 +85,7 @@ function ai_context_ai_agent_form_submit_pool(array $form, FormStateInterface $f
   if (!$found) {
     $agents[] = [
       'id' => $agent_id,
-      'contexts' => $contexts,
+      'context_items' => $context_items,
       'always_include' => $always,
     ];
   }

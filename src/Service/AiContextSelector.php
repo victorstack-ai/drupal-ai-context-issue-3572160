@@ -36,7 +36,7 @@ final class AiContextSelector {
    *
    * - If neither a pool nor always_include is configured for the agent, returns
    * none.
-   * - Always respects max_contexts; always_include entries are prepended.
+   * - Always respects max_context_items; always_include entries are prepended.
    * - Global context is always included.
    *
    * @param string $task
@@ -64,7 +64,7 @@ final class AiContextSelector {
       $maps = (array) $this->configFactory->get('ai_context.agent_pools')->get('agents') ?? [];
       foreach ($maps as $map) {
         if (($map['id'] ?? '') === $agentId) {
-          $poolIds = array_values(array_filter((array) ($map['contexts'] ?? [])));
+          $poolIds = array_values(array_filter((array) ($map['context_items'] ?? [])));
           $alwaysCfg = array_values(array_filter((array) ($map['always_include'] ?? [])));
           break;
         }
@@ -88,7 +88,7 @@ final class AiContextSelector {
 
     $limit = $maxOverride !== NULL && $maxOverride >= 1
       ? $maxOverride
-      : (int) ($this->configFactory->get('ai_context.settings')->get('max_contexts') ?? 3);
+      : (int) ($this->configFactory->get('ai_context.settings')->get('max_context_items') ?? 3);
 
     $final = array_slice(array_values(array_unique(array_merge($always, $ranked))), 0, max(1, $limit));
 

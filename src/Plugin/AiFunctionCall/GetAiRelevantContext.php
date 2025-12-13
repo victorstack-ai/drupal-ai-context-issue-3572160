@@ -15,12 +15,12 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Returns the most relevant AI Contexts for a task and optional agent.
+ * Returns the most relevant AI Context Items for a task and optional agent.
  */
 #[FunctionCall(
-  id: 'ai_context:get_relevant_contexts',
-  function_name: 'ai_context_get_relevant_contexts',
-  name: 'Get Relevant AI Contexts',
+  id: 'ai_context:get_relevant_context_items',
+  function_name: 'ai_context_get_relevant_context_items',
+  name: 'Get Relevant AI Context Items',
   description: 'Selects and returns site context for a given task using configured pools and router strategies.',
   group: 'context_tools',
   context_definitions: [
@@ -33,19 +33,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
     'agent_id' => new ContextDefinition(
       data_type: 'string',
       label: new TranslatableMarkup('Agent ID'),
-      description: new TranslatableMarkup('Agent ID whose context pool to use; if empty, all contexts are considered.'),
+      description: new TranslatableMarkup('Agent ID whose context pool to use; if empty, all context items are considered.'),
       required: FALSE,
     ),
-    'max_contexts' => new ContextDefinition(
+    'max_context_items' => new ContextDefinition(
       data_type: 'integer',
-      label: new TranslatableMarkup('Max contexts'),
-      description: new TranslatableMarkup('Optional override for maximum number of contexts to return.'),
+      label: new TranslatableMarkup('Max context items'),
+      description: new TranslatableMarkup('Optional override for maximum number of context items to return.'),
       required: FALSE,
     ),
     'always_include' => new ContextDefinition(
       data_type: 'list',
       label: new TranslatableMarkup('Always include IDs'),
-      description: new TranslatableMarkup('Optional list of ai_context IDs to always include first.'),
+      description: new TranslatableMarkup('Optional list of ai_context_item IDs to always include first.'),
       required: FALSE,
     ),
   ],
@@ -75,16 +75,16 @@ final class GetAiRelevantContext extends FunctionCallBase implements ExecutableF
   public function execute() {
     $task = (string) $this->getContextValue('task');
     $agent_id = (string) ($this->getContextValue('agent_id') ?? '');
-    $max_override = $this->getContextValue('max_contexts');
+    $max_override = $this->getContextValue('max_context_items');
     $max_override = is_numeric($max_override) ? (int) $max_override : NULL;
     $always_param = (array) ($this->getContextValue('always_include') ?? []);
 
     $result = $this->selector->select($task, $agent_id, $always_param, $max_override);
     if (empty($result['ids'])) {
-      $this->setOutput('No relevant AI contexts found.');
+      $this->setOutput('No relevant AI context items found.');
       return;
     }
-    $output = "Selected AI Context IDs: " . implode(', ', $result['ids']) . "\n\n" . (string) $result['text'];
+    $output = "Selected AI Context Item IDs: " . implode(', ', $result['ids']) . "\n\n" . (string) $result['text'];
     $this->setOutput($output);
   }
 
