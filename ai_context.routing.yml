@@ -1,5 +1,22 @@
+# @todo This is a temporary redirect until something else lives here.
+ai_context.redirect:
+  path: '/admin/ai'
+  defaults:
+    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToGlobal'
+  requirements:
+    _permission: 'administer ai context'
+
+# @todo This is a temporary redirect until something else lives here.
+ai_context.overview:
+  path: '/admin/ai/context'
+  defaults:
+    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToGlobal'
+  requirements:
+    _permission: 'administer ai context'
+
+# @todo For now, these live together with the top level menu item.
 ai_context.settings:
-  path: '/admin/config/ai/context/settings'
+  path: '/admin/ai/context/settings'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextSettingsForm'
     _title: 'AI Context Settings'
@@ -7,23 +24,25 @@ ai_context.settings:
     _permission: 'administer ai context'
 
 ai_context.global:
-  path: '/admin/config/ai/context/global'
+  path: '/admin/ai/context/global'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextGlobalForm'
     _title: 'Global AI Context'
   requirements:
     _permission: 'administer ai global context'
 
+# @todo For now, these live together with the top level menu item.
 ai_context.pools:
-  path: '/admin/config/ai/context/pools'
+  path: '/admin/ai/context/pools'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextPoolsForm'
     _title: 'AI Context Pools'
   requirements:
     _permission: 'administer ai context'
 
+# @todo For now, these live together with the top level menu item.
 ai_context.agent_pool_edit:
-  path: '/admin/config/ai/context/pools/{ai_agent}/edit'
+  path: '/admin/ai/context/pools/{ai_agent}/edit'
   defaults:
     _form: '\Drupal\ai_context\Form\AiAgentContextPoolForm'
     _title_callback: '\Drupal\ai_context\Form\AiAgentContextPoolForm::getTitle'
@@ -33,7 +52,7 @@ ai_context.agent_pool_edit:
 
 # AI Context Item entity routes
 entity.ai_context_item.collection:
-  path: '/admin/config/ai/context/items'
+  path: '/admin/ai/context/items'
   defaults:
     _entity_list: 'ai_context_item'
     _title: 'AI Context Items'
@@ -41,7 +60,7 @@ entity.ai_context_item.collection:
     _permission: 'administer ai context'
 
 entity.ai_context_item.add_form:
-  path: '/admin/config/ai/context/items/add'
+  path: '/admin/ai/context/items/add'
   defaults:
     _entity_form: 'ai_context_item.add'
     _title: 'Add AI Context Item'
@@ -49,7 +68,7 @@ entity.ai_context_item.add_form:
     _entity_create_access: 'ai_context_item'
 
 entity.ai_context_item.edit_form:
-  path: '/admin/config/ai/context/items/{ai_context_item}/edit'
+  path: '/admin/ai/context/items/{ai_context_item}/edit'
   defaults:
     _entity_form: 'ai_context_item.edit'
     _title_callback: '\Drupal\Core\Entity\Controller\EntityController::title'
@@ -57,7 +76,7 @@ entity.ai_context_item.edit_form:
     _entity_access: 'ai_context_item.update'
 
 entity.ai_context_item.delete_form:
-  path: '/admin/config/ai/context/items/{ai_context_item}/delete'
+  path: '/admin/ai/context/items/{ai_context_item}/delete'
   defaults:
     _entity_form: 'ai_context_item.delete'
     _title: 'Delete'

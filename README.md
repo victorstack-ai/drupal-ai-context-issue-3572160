@@ -39,9 +39,9 @@ interface
 ## CONFIGURATION
 
 After installation, configure the module at:
-- Main settings: `/admin/config/ai/context/settings`
-- Manage context items: `/admin/config/ai/context/items`
-- Manage agent pools: `/admin/config/ai/context/pools`
+- Main settings: `/admin/ai/context/settings`
+- Manage context items: `/admin/ai/context/items`
+- Manage agent pools: `/admin/ai/context/pools`
 - Default settings include:
   - Strategy: keyword
   - Max context items: 3
