@@ -30,15 +30,3 @@ delete any ai context item:
   title: 'Delete any AI Context Item'
   description: 'Delete any AI Context Item entity.'
   restrict access: true
-view all ai context item revisions:
-  title: 'View all AI Context Item revisions'
-  description: 'View all revisions of AI Context Items. To view a revision, you also need permission to view the AI Context Item.'
-  restrict access: true
-revert all ai context item revisions:
-  title: 'Revert all AI Context Item revisions'
-  description: 'Revert any AI Context Item to a previous revision. To revert a revision, you also need permission to edit the AI Context Item.'
-  restrict access: true
-delete all ai context item revisions:
-  title: 'Delete all AI Context Item revisions'
-  description: 'Delete any revision of AI Context Items. To delete a revision, you also need permission to delete the AI Context Item.'
-  restrict access: true

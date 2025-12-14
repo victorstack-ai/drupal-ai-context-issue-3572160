@@ -59,16 +59,6 @@ final class AiContextItemListBuilder extends EntityListBuilder {
    */
   public function getDefaultOperations(EntityInterface $entity): array {
     $operations = parent::getDefaultOperations($entity);
-
-    // Add revisions link if user has permission.
-    if ($entity->access('view all revisions')) {
-      $operations['revisions'] = [
-        'title' => $this->t('Revisions'),
-        'weight' => 20,
-        'url' => $entity->toUrl('version-history'),
-      ];
-    }
-
     return $operations;
   }
 
