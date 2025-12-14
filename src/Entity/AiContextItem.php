@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Entity;
 
 use Drupal\Core\Entity\ContentEntityBase;
+use Drupal\Core\Entity\EntityPublishedInterface;
+use Drupal\Core\Entity\EntityPublishedTrait;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\user\EntityOwnerInterface;
@@ -56,8 +58,9 @@ use Drupal\user\EntityOwnerTrait;
  *   field_ui_base_route = NULL,
  * )
  */
-final class AiContextItem extends ContentEntityBase implements EntityOwnerInterface {
+final class AiContextItem extends ContentEntityBase implements EntityOwnerInterface, EntityPublishedInterface {
   use EntityOwnerTrait;
+  use EntityPublishedTrait;
 
   /**
    * {@inheritdoc}
@@ -72,6 +75,7 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
   public static function baseFieldDefinitions(EntityTypeInterface $entity_type): array {
     $fields = parent::baseFieldDefinitions($entity_type);
     $fields += static::ownerBaseFieldDefinitions($entity_type);
+    $fields += static::publishedBaseFieldDefinitions($entity_type);
 
     // Customize the uid field to match Node's behavior.
     $fields['uid']
@@ -180,6 +184,22 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
       ])
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
+
+    // Configure the status field from EntityPublishedTrait.
+    $status_key = $entity_type->getKey('status');
+    if (isset($fields[$status_key])) {
+      $fields[$status_key]
+        ->setLabel(t('Published'))
+        ->setDescription(t('Unpublished context items will not be included when selecting relevant context.'))
+        ->setDisplayOptions('form', [
+          'type' => 'boolean_checkbox',
+          'weight' => 4,
+          'settings' => [
+            'display_label' => TRUE,
+          ],
+        ])
+        ->setDisplayConfigurable('form', TRUE);
+    }
 
     return $fields;
   }

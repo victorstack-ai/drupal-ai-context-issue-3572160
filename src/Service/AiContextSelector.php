@@ -74,6 +74,14 @@ final class AiContextSelector {
     // Merge always_include from config and tool param.
     $always = array_values(array_unique(array_merge($alwaysCfg, $alwaysParam)));
 
+    // Filter out unpublished items from always include list.
+    if (!empty($always)) {
+      $always_entities = $this->entityTypeManager->getStorage('ai_context_item')->loadMultiple($always);
+      $always = array_keys(array_filter($always_entities, function ($entity) {
+        return $entity->isPublished();
+      }));
+    }
+
     // If nothing is defined at all, return none.
     if (!$hasGlobalContext && empty($poolIds) && empty($always)) {
       return ['ids' => [], 'text' => ''];

@@ -19,6 +19,7 @@ final class AiContextItemListBuilder extends EntityListBuilder {
   public function buildHeader(): array {
     $header['label'] = $this->t('Label');
     $header['description'] = $this->t('Description');
+    $header['status'] = $this->t('Status');
     $header['tags'] = $this->t('Tags');
     return $header + parent::buildHeader();
   }
@@ -33,6 +34,8 @@ final class AiContextItemListBuilder extends EntityListBuilder {
     // Strip HTML tags from description before truncating.
     $description = strip_tags($description);
     $row['description'] = Unicode::truncate($description, 400);
+
+    $row['status'] = $entity->isPublished() ? $this->t('published') : $this->t('not published');
 
     // Load tag labels instead of showing IDs.
     $tag_ids = $entity->getTagIds();
@@ -55,28 +58,7 @@ final class AiContextItemListBuilder extends EntityListBuilder {
    * {@inheritdoc}
    */
   public function getDefaultOperations(EntityInterface $entity): array {
-    $operations = [];
-
-    // Add edit operation if user has access.
-    if ($entity->hasLinkTemplate('edit-form') && $entity->access('update')) {
-      $edit_url = $this->ensureDestination($entity->toUrl('edit-form'));
-      $operations['edit'] = [
-        'title' => $this->t('Edit'),
-        'weight' => 10,
-        'url' => $edit_url,
-      ];
-    }
-
-    // Add delete operation if user has access.
-    if ($entity->hasLinkTemplate('delete-form') && $entity->access('delete')) {
-      $delete_url = $this->ensureDestination($entity->toUrl('delete-form'));
-      $operations['delete'] = [
-        'title' => $this->t('Delete'),
-        'weight' => 100,
-        'url' => $delete_url,
-      ];
-    }
-
+    $operations = parent::getDefaultOperations($entity);
     return $operations;
   }
 

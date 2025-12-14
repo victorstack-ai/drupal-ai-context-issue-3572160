@@ -58,6 +58,11 @@ final class AiContextRenderer {
     if (!$entities) {
       return '';
     }
+
+    // Filter out unpublished items.
+    $entities = array_filter($entities, function ($entity) {
+      return $entity->isPublished();
+    });
     $out = [];
     $acc = 0;
     foreach ($ids as $id) {

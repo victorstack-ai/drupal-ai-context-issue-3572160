@@ -65,6 +65,11 @@ final class AiContextRouter {
       return [];
     }
 
+    // Filter out unpublished items.
+    $context_items = array_filter($context_items, function ($item) {
+      return $item->isPublished();
+    });
+
     $ranked = [];
     switch ($strategy) {
       case 'llm':
