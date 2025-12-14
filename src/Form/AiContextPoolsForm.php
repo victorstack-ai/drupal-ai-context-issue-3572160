@@ -65,6 +65,9 @@ final class AiContextPoolsForm extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $agents = $this->entityTypeManager->getStorage('ai_agent')->loadMultiple();
+    uasort($agents, function ($a, $b) {
+      return strnatcasecmp((string) $a->label(), (string) $b->label());
+    });
     $pools = $this->config('ai_context.agent_pools')->get('agents') ?? [];
 
     // Index pools by agent ID for quick lookup.
@@ -77,7 +80,7 @@ final class AiContextPoolsForm extends ConfigFormBase {
 
     $form['description'] = [
       '#type' => 'item',
-      '#markup' => '<p>' . $this->t('Configure AI Context assignments for each agent. Context items provide additional information to agents at runtime.') . '</p>',
+      '#markup' => '<p>' . $this->t('Configure AI context items for each agent to provide additional information to agents at runtime.') . '</p>',
     ];
 
     $header = [
@@ -100,13 +103,13 @@ final class AiContextPoolsForm extends ConfigFormBase {
       // Build context summary.
       $summary_parts = [];
       if ($assigned_count > 0) {
-        $summary_parts[] = $this->t('@count context items assigned', ['@count' => $assigned_count]);
+        $summary_parts[] = $this->t('@count include when relevant', ['@count' => $assigned_count]);
       }
       if ($always_count > 0) {
         $summary_parts[] = $this->t('@count always included', ['@count' => $always_count]);
       }
 
-      $summary = !empty($summary_parts) ? implode(', ', $summary_parts) : $this->t('No context items assigned');
+      $summary = !empty($summary_parts) ? implode('<br>', $summary_parts) : $this->t('No context items assigned');
 
       $row = [
         'data' => [
@@ -115,7 +118,11 @@ final class AiContextPoolsForm extends ConfigFormBase {
               '#type' => 'container',
               '#attributes' => ['class' => ['agent-info']],
               'name' => [
-                '#markup' => '<strong>' . $agent->label() . '</strong>',
+                '#markup' => '<strong>' . Link::createFromRoute(
+                  $agent->label(),
+                  'entity.ai_agent.edit_form',
+                  ['ai_agent' => $agent->id()]
+                )->toString() . '</strong>',
               ],
               'id' => [
                 '#markup' => '<div class="description">' . $agent->id() . '</div>',

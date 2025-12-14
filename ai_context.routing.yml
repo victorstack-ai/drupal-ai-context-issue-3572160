@@ -36,7 +36,7 @@ ai_context.pools:
   path: '/admin/ai/context/pools'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextPoolsForm'
-    _title: 'AI Context Pools'
+    _title: 'Agent Context'
   requirements:
     _permission: 'administer ai context'
 

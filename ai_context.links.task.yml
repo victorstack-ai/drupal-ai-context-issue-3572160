@@ -12,7 +12,7 @@ ai_context.collection_tab:
 
 ai_context.pools_tab:
   route_name: ai_context.pools
-  title: 'Context Pools'
+  title: 'Agent Context'
   base_route: ai_context.global
   weight: 20
 

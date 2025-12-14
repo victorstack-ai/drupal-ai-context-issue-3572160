@@ -73,17 +73,17 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
    */
   public function getTitle($ai_agent = NULL): TranslatableMarkup {
     if (!$ai_agent) {
-      return $this->t('Configure context items');
+      return $this->t('Configure AI Context Items');
     }
 
     $agent_storage = $this->entityTypeManager->getStorage('ai_agent');
     $agent = $agent_storage->load($ai_agent);
 
     if (!$agent) {
-      return $this->t('Configure context items');
+      return $this->t('Configure AI Context Items');
     }
 
-    return $this->t('Configure context items for @agent', [
+    return $this->t('Configure AI Context Items for @agent', [
       '@agent' => $agent->label(),
     ]);
   }
