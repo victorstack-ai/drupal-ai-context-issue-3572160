@@ -21,3 +21,9 @@ ai_context.settings_tab:
   title: 'Settings'
   base_route: ai_context.global
   weight: 30
+
+entity.ai_context_item.version_history:
+  route_name: entity.ai_context_item.version_history
+  title: 'Revisions'
+  base_route: entity.ai_context_item.canonical
+  weight: 20

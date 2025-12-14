@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\ai_context\Entity;
 
-use Drupal\Core\Entity\ContentEntityBase;
+use Drupal\Core\Entity\EditorialContentEntityBase;
 use Drupal\Core\Entity\EntityPublishedInterface;
-use Drupal\Core\Entity\EntityPublishedTrait;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\user\EntityOwnerInterface;
@@ -23,6 +23,7 @@ use Drupal\user\EntityOwnerTrait;
  *   label_plural = @Translation("AI Context Items"),
  *   handlers = {
  *     "list_builder" = "Drupal\ai_context\AiContextItemListBuilder",
+ *     "view_builder" = "Drupal\Core\Entity\EntityViewBuilder",
  *     "form" = {
  *       "add" = "Drupal\ai_context\Form\AiContextItemForm",
  *       "edit" = "Drupal\ai_context\Form\AiContextItemForm",
@@ -47,20 +48,27 @@ use Drupal\user\EntityOwnerTrait;
  *     "status" = "status",
  *     "published" = "status",
  *   },
+ *   revision_metadata_keys = {
+ *     "revision_user" = "revision_uid",
+ *     "revision_created" = "revision_timestamp",
+ *     "revision_log_message" = "revision_log",
+ *   },
  *   links = {
  *     "collection" = "/admin/ai/context/items",
  *     "add-form" = "/admin/ai/context/items/add",
  *     "canonical" = "/admin/ai/context/items/{ai_context_item}",
  *     "edit-form" = "/admin/ai/context/items/{ai_context_item}/edit",
  *     "delete-form" = "/admin/ai/context/items/{ai_context_item}/delete",
+ *     "version-history" = "/admin/ai/context/items/{ai_context_item}/revisions",
+ *     "revision" = "/admin/ai/context/items/{ai_context_item}/revisions/{ai_context_item_revision}/view",
  *   },
  *   bundle_entity_type = NULL,
  *   field_ui_base_route = NULL,
+ *   show_revision_ui = TRUE,
  * )
  */
-final class AiContextItem extends ContentEntityBase implements EntityOwnerInterface, EntityPublishedInterface {
+final class AiContextItem extends EditorialContentEntityBase implements EntityOwnerInterface, EntityPublishedInterface {
   use EntityOwnerTrait;
-  use EntityPublishedTrait;
 
   /**
    * {@inheritdoc}
@@ -72,10 +80,37 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
   /**
    * {@inheritdoc}
    */
+  public function preSave(EntityStorageInterface $storage) {
+    parent::preSave($storage);
+
+    // If no revision author has been set explicitly, make the entity owner the
+    // revision author.
+    if (!$this->getRevisionUser()) {
+      $this->setRevisionUserId($this->getOwnerId());
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function preSaveRevision(EntityStorageInterface $storage, \stdClass $record) {
+    parent::preSaveRevision($storage, $record);
+
+    if (!$this->isNewRevision() && $this->getOriginal() && (!isset($record->revision_log) || $record->revision_log === '')) {
+      // If we are updating an existing entity without adding a new revision, we
+      // need to make sure $entity->revision_log is reset whenever it is empty.
+      // Therefore, this code allows us to avoid clobbering an existing log
+      // entry with an empty one.
+      $record->revision_log = $this->getOriginal()->revision_log->value;
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public static function baseFieldDefinitions(EntityTypeInterface $entity_type): array {
     $fields = parent::baseFieldDefinitions($entity_type);
     $fields += static::ownerBaseFieldDefinitions($entity_type);
-    $fields += static::publishedBaseFieldDefinitions($entity_type);
 
     // Customize the uid field to match Node's behavior.
     $fields['uid']
@@ -105,6 +140,7 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
       ->setLabel(t('Label'))
       ->setRequired(TRUE)
       ->setSetting('max_length', 255)
+      ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'string_textfield',
         'weight' => 0,
@@ -119,6 +155,7 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
     $fields['description'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Description'))
       ->setDescription(t('Brief description of this context item\'s purpose. Used for admin reference only.'))
+      ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'text_textarea',
         'weight' => 1,
@@ -144,6 +181,7 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
     $fields['content'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Content'))
       ->setDescription(t('Reusable site-specific guidance. Keep concise and actionable. Markdown allowed.'))
+      ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'text_textarea',
         'weight' => 2,
@@ -174,6 +212,7 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
         'target_bundles' => ['ai_context_tags'],
       ])
       ->setCardinality(BaseFieldDefinition::CARDINALITY_UNLIMITED)
+      ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'entity_reference_autocomplete_tags',
         'weight' => 3,
@@ -200,6 +239,13 @@ final class AiContextItem extends ContentEntityBase implements EntityOwnerInterf
         ])
         ->setDisplayConfigurable('form', TRUE);
     }
+
+    // Add the changed field required by EntityChangedTrait.
+    $fields['changed'] = BaseFieldDefinition::create('changed')
+      ->setLabel(t('Changed'))
+      ->setDescription(t('The time that the AI Context Item was last edited.'))
+      ->setRevisionable(TRUE)
+      ->setTranslatable(TRUE);
 
     return $fields;
   }
