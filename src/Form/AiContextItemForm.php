@@ -5,13 +5,64 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Form;
 
 use Drupal\ai_context\Entity\AiContextItem;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\ContentEntityForm;
+use Drupal\Core\Entity\EntityRepositoryInterface;
+use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Component\Datetime\TimeInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Add/Edit form for AI Context Item content entities.
  */
 final class AiContextItemForm extends ContentEntityForm {
+
+  /**
+   * The config factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected $configFactory;
+
+  /**
+   * Constructs an AiContextItemForm object.
+   *
+   * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
+   *   The entity repository.
+   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
+   *   The entity type bundle service.
+   * @param \Drupal\Component\Datetime\TimeInterface $time
+   *   The time service.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
+   */
+  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, ConfigFactoryInterface $config_factory) {
+    parent::__construct($entity_repository, $entity_type_bundle_info, $time);
+    $this->configFactory = $config_factory;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    return new static(
+      $container->get('entity.repository'),
+      $container->get('entity_type.bundle.info'),
+      $container->get('datetime.time'),
+      $container->get('config.factory')
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getNewRevisionDefault(): bool {
+    // Override to get default from settings instead of bundle entity.
+    $config = $this->configFactory->get('ai_context.settings');
+    $default_options = $config->get('default_options') ?? ['status' => 'status', 'revision' => 'revision'];
+    return isset($default_options['revision']);
+  }
 
   /**
    * {@inheritdoc}
@@ -77,6 +128,46 @@ final class AiContextItemForm extends ContentEntityForm {
     $form['tags']['widget']['#title'] = $this->t('Tags');
     $form['tags']['widget']['#description'] = $this->t('Taxonomy tags from the AI Context Tags vocabulary.');
     $form['tags']['widget']['#required'] = TRUE;
+
+    // Add publishing options section.
+    $config = $this->configFactory->get('ai_context.settings');
+    $default_options = $config->get('default_options') ?? ['status' => 'status', 'revision' => 'revision'];
+
+    if (isset($form['status'])) {
+      // Set default for new entities based on settings.
+      if ($this->entity->isNew()) {
+        $published_default = isset($default_options['status']);
+        // Handle different widget structures.
+        if (isset($form['status']['widget']['value'])) {
+          $form['status']['widget']['value']['#default_value'] = $published_default;
+        }
+        elseif (isset($form['status']['widget'][0]['value'])) {
+          $form['status']['widget'][0]['value']['#default_value'] = $published_default;
+        }
+      }
+    }
+
+    // Handle revision checkbox - it's added by ContentEntityForm::addRevisionableFormFields().
+    // We need to modify it after parent::form() calls that method.
+    if (isset($form['revision'])) {
+      // Override default value from settings.
+      if (isset($default_options['revision'])) {
+        $form['revision']['#default_value'] = TRUE;
+        // Disable the checkbox if revision is a default option.
+        // This ensures revisions are always created when the default is set.
+        $form['revision']['#disabled'] = TRUE;
+        $form['revision']['#description'] = $this->t('Revisions are enabled by default and cannot be disabled.');
+      }
+      // Make revision checkbox visible for new entities if we have defaults.
+      if ($this->entity->isNew() && isset($default_options['revision'])) {
+        $form['revision']['#access'] = TRUE;
+        // Also make the revision_information section visible.
+        if (isset($form['revision_information'])) {
+          $form['revision_information']['#access'] = TRUE;
+          $form['revision_information']['#open'] = TRUE;
+        }
+      }
+    }
 
     return $form;
   }
@@ -150,6 +241,30 @@ final class AiContextItemForm extends ContentEntityForm {
       $form_state->setValue(['content', 0, 'format'], 'plain_text');
     }
     parent::submitForm($form, $form_state);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function buildEntity(array $form, FormStateInterface $form_state) {
+    /** @var \Drupal\ai_context\Entity\AiContextItem $entity */
+    $entity = parent::buildEntity($form, $form_state);
+
+    // If revision checkbox is disabled (because it's a default option), the form
+    // value won't be submitted. Check config and force revision if needed.
+    if ($this->showRevisionUi() && $form_state->isValueEmpty('revision') && !$entity->isNew()) {
+      $config = $this->configFactory->get('ai_context.settings');
+      $default_options = $config->get('default_options') ?? [];
+      if (isset($default_options['revision'])) {
+        $entity->setNewRevision();
+        if ($entity instanceof \Drupal\Core\Entity\RevisionLogInterface) {
+          $entity->setRevisionUserId($this->currentUser()->id());
+          $entity->setRevisionCreationTime($this->time->getRequestTime());
+        }
+      }
+    }
+
+    return $entity;
   }
 
   /**
