@@ -91,3 +91,10 @@ function ai_context_ai_agent_form_submit_pool(array $form, FormStateInterface $f
   }
   $config->set('agents', $agents)->save();
 }
+
+/**
+ * Implements hook_page_attachments_alter().
+ */
+function ai_context_page_attachments_alter(array &$attachments): void {
+  $attachments['#attached']['library'][] = 'ai_context/ai_context';
+}
