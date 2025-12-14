@@ -19,6 +19,19 @@ final class AiContextItemForm extends ContentEntityForm {
   public function form(array $form, FormStateInterface $form_state): array {
     $form = parent::form($form, $form_state);
 
+    // Hide uid field from users who don't have admin permission.
+    // It will be automatically set to the current user for new entities.
+    if (isset($form['uid'])) {
+      $account = \Drupal::currentUser();
+      if (!$account->hasPermission('administer ai context')) {
+        $form['uid']['#access'] = FALSE;
+        // Ensure uid is set to current user for new entities.
+        if ($this->entity->isNew() && $form['uid']['widget'][0]['target_id']['#default_value'] === NULL) {
+          $form['uid']['widget'][0]['target_id']['#default_value'] = $account->id();
+        }
+      }
+    }
+
     // Adjust form display.
     $form['label']['widget'][0]['value']['#title'] = $this->t('Label');
     $form['label']['widget'][0]['value']['#required'] = TRUE;
@@ -144,6 +157,12 @@ final class AiContextItemForm extends ContentEntityForm {
    */
   public function save(array $form, FormStateInterface $form_state): void {
     $entity = $this->entity;
+
+    // Ensure uid is set for new entities if not already set.
+    if ($entity->isNew() && $entity->get('uid')->isEmpty()) {
+      $entity->setOwnerId(\Drupal::currentUser()->id());
+    }
+
     $status = $entity->save();
 
     $this->messenger()->addStatus($this->t('The AI Context Item %label has been %action.', [

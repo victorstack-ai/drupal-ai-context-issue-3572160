@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Url;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
@@ -13,13 +14,14 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 final class AiContextRedirectController extends ControllerBase {
 
   /**
-   * Redirects to /admin/ai/context/global.
+   * Redirects to the AI Context Items collection page.
    *
    * @return \Symfony\Component\HttpFoundation\RedirectResponse
    *   A redirect response.
    */
-  public function redirectToGlobal(): RedirectResponse {
-    return new RedirectResponse('/admin/ai/context/global', 302);
+  public function redirectToContextItems(): RedirectResponse {
+    $url = Url::fromRoute('entity.ai_context_item.collection');
+    return new RedirectResponse($url->toString(), 301);
   }
 
 }

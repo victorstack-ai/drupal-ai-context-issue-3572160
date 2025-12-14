@@ -1,8 +1,32 @@
 administer ai context:
   title: 'Administer AI Context'
-  description: 'Manage AI Context Item entities, settings, and pools.'
+  description: 'Manage AI Context settings and pools.'
   restrict access: true
-administer ai global context:
+view ai context items:
+  title: 'View AI Context Items'
+  description: 'View the AI Context Items listing page.'
+  restrict access: true
+create ai global context:
   title: 'Administer AI Global Context'
   description: 'Edit the site-wide AI context.'
+  restrict access: true
+create ai context item:
+  title: 'Create AI Context Item'
+  description: 'Create new AI Context Item entities.'
+  restrict access: true
+edit own ai context item:
+  title: 'Edit own AI Context Item'
+  description: 'Edit AI Context Items created by the user.'
+  restrict access: true
+edit any ai context item:
+  title: 'Edit any AI Context Item'
+  description: 'Edit any AI Context Item entity.'
+  restrict access: true
+delete own ai context item:
+  title: 'Delete own AI Context Item'
+  description: 'Delete AI Context Items created by the user.'
+  restrict access: true
+delete any ai context item:
+  title: 'Delete any AI Context Item'
+  description: 'Delete any AI Context Item entity.'
   restrict access: true

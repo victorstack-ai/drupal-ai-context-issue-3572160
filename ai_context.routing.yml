@@ -2,17 +2,17 @@
 ai_context.redirect:
   path: '/admin/ai'
   defaults:
-    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToGlobal'
+    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToContextItems'
   requirements:
-    _permission: 'administer ai context'
+    _permission: 'view ai context items+create ai context item+administer ai context'
 
 # @todo This is a temporary redirect until something else lives here.
 ai_context.overview:
   path: '/admin/ai/context'
   defaults:
-    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToGlobal'
+    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToContextItems'
   requirements:
-    _permission: 'administer ai context'
+    _permission: 'view ai context items+create ai context item+administer ai context'
 
 # @todo For now, these live together with the top level menu item.
 ai_context.settings:
@@ -29,7 +29,7 @@ ai_context.global:
     _form: '\Drupal\ai_context\Form\AiContextGlobalForm'
     _title: 'Global AI Context'
   requirements:
-    _permission: 'administer ai global context'
+    _permission: 'create ai global context'
 
 # @todo For now, these live together with the top level menu item.
 ai_context.pools:
@@ -57,7 +57,7 @@ entity.ai_context_item.collection:
     _entity_list: 'ai_context_item'
     _title: 'AI Context Items'
   requirements:
-    _permission: 'administer ai context'
+    _permission: 'view ai context items'
 
 entity.ai_context_item.add_form:
   path: '/admin/ai/context/items/add'

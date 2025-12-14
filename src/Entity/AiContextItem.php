@@ -7,6 +7,8 @@ namespace Drupal\ai_context\Entity;
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\user\EntityOwnerInterface;
+use Drupal\user\EntityOwnerTrait;
 
 /**
  * Defines the AI Context Item content entity.
@@ -27,7 +29,7 @@ use Drupal\Core\Field\BaseFieldDefinition;
  *     "route_provider" = {
  *       "html" = "Drupal\Core\Entity\Routing\AdminHtmlRouteProvider",
  *     },
- *     "access" = "Drupal\Core\Entity\EntityAccessControlHandler",
+ *     "access" = "Drupal\ai_context\Entity\AiContextItemAccessControlHandler",
  *   },
  *   base_table = "ai_context_item",
  *   revision_table = "ai_context_item_revision",
@@ -35,9 +37,13 @@ use Drupal\Core\Field\BaseFieldDefinition;
  *   entity_keys = {
  *     "id" = "id",
  *     "revision" = "revision_id",
+ *     "langcode" = "langcode",
  *     "label" = "label",
  *     "uuid" = "uuid",
+ *     "uid" = "uid",
+ *     "owner" = "uid",
  *     "status" = "status",
+ *     "published" = "status",
  *   },
  *   links = {
  *     "collection" = "/admin/ai/context/items",
@@ -50,7 +56,8 @@ use Drupal\Core\Field\BaseFieldDefinition;
  *   field_ui_base_route = NULL,
  * )
  */
-final class AiContextItem extends ContentEntityBase {
+final class AiContextItem extends ContentEntityBase implements EntityOwnerInterface {
+  use EntityOwnerTrait;
 
   /**
    * {@inheritdoc}
@@ -64,6 +71,29 @@ final class AiContextItem extends ContentEntityBase {
    */
   public static function baseFieldDefinitions(EntityTypeInterface $entity_type): array {
     $fields = parent::baseFieldDefinitions($entity_type);
+    $fields += static::ownerBaseFieldDefinitions($entity_type);
+
+    // Customize the uid field to match Node's behavior.
+    $fields['uid']
+      ->setLabel(t('Authored by'))
+      ->setDescription(t('The username of the content author.'))
+      ->setRevisionable(TRUE)
+      ->setDisplayOptions('view', [
+        'label' => 'hidden',
+        'type' => 'author',
+        'weight' => 0,
+      ])
+      ->setDisplayOptions('form', [
+        'type' => 'entity_reference_autocomplete',
+        'weight' => 5,
+        'settings' => [
+          'match_operator' => 'CONTAINS',
+          'size' => '60',
+          'placeholder' => '',
+        ],
+      ])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
 
     // Create the label field (ContentEntityBase doesn't automatically create
     // it just because it's in entity_keys).
@@ -189,6 +219,7 @@ final class AiContextItem extends ContentEntityBase {
     }
     return $tags;
   }
+
 
 }
 

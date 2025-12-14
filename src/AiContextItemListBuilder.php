@@ -45,7 +45,39 @@ final class AiContextItemListBuilder extends EntityListBuilder {
     }
     $row['tags'] = implode(', ', $tag_labels);
 
-    return $row + parent::buildRow($entity);
+    // Explicitly build operations to ensure they're included.
+    $row['operations']['data'] = $this->buildOperations($entity);
+
+    return $row;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getDefaultOperations(EntityInterface $entity): array {
+    $operations = [];
+
+    // Add edit operation if user has access.
+    if ($entity->hasLinkTemplate('edit-form') && $entity->access('update')) {
+      $edit_url = $this->ensureDestination($entity->toUrl('edit-form'));
+      $operations['edit'] = [
+        'title' => $this->t('Edit'),
+        'weight' => 10,
+        'url' => $edit_url,
+      ];
+    }
+
+    // Add delete operation if user has access.
+    if ($entity->hasLinkTemplate('delete-form') && $entity->access('delete')) {
+      $delete_url = $this->ensureDestination($entity->toUrl('delete-form'));
+      $operations['delete'] = [
+        'title' => $this->t('Delete'),
+        'weight' => 100,
+        'url' => $delete_url,
+      ];
+    }
+
+    return $operations;
   }
 
   /**
