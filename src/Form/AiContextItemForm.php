@@ -12,6 +12,9 @@ use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Component\Datetime\TimeInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Datetime\DateFormatterInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Url;
 
 /**
  * Add/Edit form for AI Context Item content entities.
@@ -26,6 +29,20 @@ final class AiContextItemForm extends ContentEntityForm {
   protected $configFactory;
 
   /**
+   * The date formatter service.
+   *
+   * @var \Drupal\Core\Datetime\DateFormatterInterface
+   */
+  protected $dateFormatter;
+
+  /**
+   * The current user.
+   *
+   * @var \Drupal\Core\Session\AccountInterface
+   */
+  protected $currentUser;
+
+  /**
    * Constructs an AiContextItemForm object.
    *
    * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
@@ -36,10 +53,16 @@ final class AiContextItemForm extends ContentEntityForm {
    *   The time service.
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The config factory.
+   * @param \Drupal\Core\Datetime\DateFormatterInterface $date_formatter
+   *   The date formatter service.
+   * @param \Drupal\Core\Session\AccountInterface $current_user
+   *   The current user.
    */
-  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, ConfigFactoryInterface $config_factory) {
+  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, ConfigFactoryInterface $config_factory, DateFormatterInterface $date_formatter, AccountInterface $current_user) {
     parent::__construct($entity_repository, $entity_type_bundle_info, $time);
     $this->configFactory = $config_factory;
+    $this->dateFormatter = $date_formatter;
+    $this->currentUser = $current_user;
   }
 
   /**
@@ -50,7 +73,9 @@ final class AiContextItemForm extends ContentEntityForm {
       $container->get('entity.repository'),
       $container->get('entity_type.bundle.info'),
       $container->get('datetime.time'),
-      $container->get('config.factory')
+      $container->get('config.factory'),
+      $container->get('date.formatter'),
+      $container->get('current_user')
     );
   }
 
@@ -70,15 +95,62 @@ final class AiContextItemForm extends ContentEntityForm {
   public function form(array $form, FormStateInterface $form_state): array {
     $form = parent::form($form, $form_state);
 
-    // Hide uid field from users who don't have admin permission.
-    // It will be automatically set to the current user for new entities.
+    /** @var \Drupal\ai_context\Entity\AiContextItem $entity */
+    $entity = $this->entity;
+
+    // Sidebar setup.
+    $form['advanced']['#attributes']['class'][] = 'entity-meta';
+
+    $form['meta'] = [
+      '#type' => 'details',
+      '#group' => 'advanced',
+      '#weight' => -10,
+      '#title' => $this->t('Status'),
+      '#attributes' => ['class' => ['entity-meta__header']],
+      '#tree' => TRUE,
+      '#access' => $this->currentUser->hasPermission('administer ai context'),
+    ];
+    $form['meta']['published'] = [
+      '#type' => 'item',
+      '#markup' => $entity->isPublished() ? $this->t('Published') : $this->t('Not published'),
+      '#access' => !$entity->isNew(),
+      '#wrapper_attributes' => ['class' => ['entity-meta__title']],
+    ];
+    $form['meta']['changed'] = [
+      '#type' => 'item',
+      '#title' => $this->t('Last saved'),
+      '#markup' => !$entity->isNew() ? $this->dateFormatter->format($entity->getChangedTime(), 'short') : $this->t('Not saved yet'),
+      '#wrapper_attributes' => ['class' => ['entity-meta__last-saved']],
+    ];
+    $form['meta']['author'] = [
+      '#type' => 'item',
+      '#title' => $this->t('Author'),
+      '#markup' => $entity->getOwner()?->getAccountName(),
+      '#wrapper_attributes' => ['class' => ['entity-meta__author']],
+    ];
+
+    // Authoring information.
+    $form['author'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Authoring information'),
+      '#group' => 'advanced',
+      '#attributes' => [
+        'class' => ['ai-context-item-form-author'],
+      ],
+      '#weight' => 90,
+      '#optional' => TRUE,
+    ];
+
+    // Move uid field to author section.
     if (isset($form['uid'])) {
-      $account = \Drupal::currentUser();
-      if (!$account->hasPermission('administer ai context')) {
+      $form['uid']['#group'] = 'author';
+      // Hide uid field from users who don't have admin permission.
+      // It will be automatically set to the current user for new entities.
+      if (!$this->currentUser->hasPermission('administer ai context')) {
         $form['uid']['#access'] = FALSE;
         // Ensure uid is set to current user for new entities.
-        if ($this->entity->isNew() && $form['uid']['widget'][0]['target_id']['#default_value'] === NULL) {
-          $form['uid']['widget'][0]['target_id']['#default_value'] = $account->id();
+        if ($this->entity->isNew() && isset($form['uid']['widget'][0]['target_id']) && $form['uid']['widget'][0]['target_id']['#default_value'] === NULL) {
+          $form['uid']['widget'][0]['target_id']['#default_value'] = $this->currentUser->id();
         }
       }
     }
@@ -156,7 +228,7 @@ final class AiContextItemForm extends ContentEntityForm {
         // Disable the checkbox if revision is a default option.
         // This ensures revisions are always created when the default is set.
         $form['revision']['#disabled'] = TRUE;
-        $form['revision']['#description'] = $this->t('Revisions are enabled by default and cannot be disabled.');
+        $form['revision']['#description'] = $this->t('Revisions are required.');
       }
       // Make revision checkbox visible for new entities if we have defaults.
       if ($this->entity->isNew() && isset($default_options['revision'])) {
@@ -169,7 +241,57 @@ final class AiContextItemForm extends ContentEntityForm {
       }
     }
 
+    // Support for Gin theme.
+    $active_theme = \Drupal::theme()->getActiveTheme();
+    if ($active_theme && ($active_theme->getName() === 'gin' || array_key_exists('gin', $active_theme->getBaseThemeExtensions()))) {
+      $form['#gin_content_form'] = TRUE;
+      // Ensure status field is in the correct group for Gin.
+      // We need to move the status widget specifically.
+      if (isset($form['status'])) {
+        $form['status']['#group'] = 'status';
+        // Ensure the widget itself is also moved if it exists as a child.
+        if (isset($form['status']['widget'])) {
+          $form['status']['widget']['#group'] = 'status';
+          // Remove description from widget if present to make it look better in sticky header.
+          if (isset($form['status']['widget']['#description'])) {
+            unset($form['status']['widget']['#description']);
+          }
+          if (isset($form['status']['widget']['value']['#description'])) {
+            unset($form['status']['widget']['value']['#description']);
+          }
+          if (isset($form['status']['widget'][0]['value']['#description'])) {
+            unset($form['status']['widget'][0]['value']['#description']);
+          }
+        }
+      }
+    }
+
     return $form;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function actions(array $form, FormStateInterface $form_state) {
+    $actions = parent::actions($form, $form_state);
+
+    // Add cancel button as a submit button that redirects (matches save button styling).
+    $actions['cancel'] = [
+      '#type' => 'submit',
+      '#value' => $this->t('Cancel'),
+      '#submit' => ['::cancelSubmit'],
+      '#limit_validation_errors' => [],
+      '#weight' => 10,
+    ];
+
+    return $actions;
+  }
+
+  /**
+   * Submit handler for the cancel button.
+   */
+  public function cancelSubmit(array &$form, FormStateInterface $form_state): void {
+    $form_state->setRedirect('entity.ai_context_item.collection');
   }
 
   /**

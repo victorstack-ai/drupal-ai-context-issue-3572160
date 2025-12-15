@@ -115,7 +115,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
     // Customize the uid field to match Node's behavior.
     $fields['uid']
       ->setLabel(t('Authored by'))
-      ->setDescription(t('The username of the content author.'))
+      ->setDescription(t('The username of the author.'))
       ->setRevisionable(TRUE)
       ->setDisplayOptions('view', [
         'label' => 'hidden',
@@ -154,7 +154,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
 
     $fields['description'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Description'))
-      ->setDescription(t('Brief description of this context item\'s purpose. Used for admin reference only.'))
+      ->setDescription(t("Brief description of the context item for admin reference."))
       ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'text_textarea',
@@ -286,6 +286,4 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
     return $tags;
   }
 
-
 }
-

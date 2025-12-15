@@ -15,3 +15,7 @@
   -webkit-mask-position: center;
   background-color: currentColor;
 }
+
+.action-link.action-link--icon-trash {
+  padding-block: calc(var(--gin-spacing-xs) - var(--gin-spacing-xxxs)) !important;
+}

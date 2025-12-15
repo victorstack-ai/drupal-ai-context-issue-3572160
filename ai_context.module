@@ -98,3 +98,13 @@ function ai_context_ai_agent_form_submit_pool(array $form, FormStateInterface $f
 function ai_context_page_attachments_alter(array &$attachments): void {
   $attachments['#attached']['library'][] = 'ai_context/ai_context';
 }
+
+/**
+ * Implements hook_gin_content_form_routes().
+ */
+function ai_context_gin_content_form_routes() {
+  return [
+    'entity.ai_context_item.add_form',
+    'entity.ai_context_item.edit_form',
+  ];
+}
