@@ -204,6 +204,23 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
         ],
       ]);
 
+    // Use Tagify widget if available, otherwise fall back to default autocomplete.
+    $tagify_installed = \Drupal::moduleHandler()->moduleExists('tagify');
+    $tags_widget = $tagify_installed
+      ? [
+        'type' => 'tagify_entity_reference_autocomplete_widget',
+        'weight' => 3,
+        'settings' => [
+          'match_operator' => 'CONTAINS',
+          'match_limit' => 10,
+          'placeholder' => '',
+        ],
+      ]
+      : [
+        'type' => 'entity_reference_autocomplete_tags',
+        'weight' => 3,
+      ];
+
     $fields['tags'] = BaseFieldDefinition::create('entity_reference')
       ->setLabel(t('Tags'))
       ->setDescription(t('Taxonomy tags from the AI Context Tags vocabulary.'))
@@ -213,10 +230,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
       ])
       ->setCardinality(BaseFieldDefinition::CARDINALITY_UNLIMITED)
       ->setRevisionable(TRUE)
-      ->setDisplayOptions('form', [
-        'type' => 'entity_reference_autocomplete_tags',
-        'weight' => 3,
-      ])
+      ->setDisplayOptions('form', $tags_widget)
       ->setDisplayOptions('view', [
         'type' => 'entity_reference_label',
         'weight' => 3,
