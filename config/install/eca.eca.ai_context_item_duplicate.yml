@@ -1,0 +1,138 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - eca_content
+    - eca_misc
+    - eca_render
+    - modeler_api
+third_party_settings:
+  modeler_api:
+    modeler_id: bpmn_io
+    data: 'hash:5ede52a7d25fd4fecff0312d6cab1e78'
+    label: 'Duplicate AI context item'
+id: ai_context_item_duplicate
+weight: 0
+events:
+  eca_render__entity_operations_link_1:
+    plugin: 'eca_render:entity_operations'
+    label: 'Operation links'
+    configuration:
+      entity_type_id: ai_context_item
+      bundle: ''
+    successors:
+      -
+        id: eca_clone_entity_link
+        condition: ''
+  content_entity__prepareform_entity_1:
+    plugin: 'content_entity:prepareform'
+    label: 'Prepare entity form'
+    configuration:
+      type: 'ai_context_item _all'
+    successors:
+      -
+        id: eca_token_load_query_arg_query
+        condition: ''
+  eca_render__local_tasks_tasks_1:
+    plugin: 'eca_render:local_tasks'
+    label: 'Alter local task'
+    configuration: {  }
+    successors:
+      -
+        id: eca_token_load_route_param_parmeter
+        condition: ''
+conditions:
+  eca_entity_is_accessible_link:
+    plugin: eca_entity_is_accessible
+    label: 'create access?'
+    configuration:
+      negate: false
+      operation: create
+      entity: temp
+gateways: {  }
+actions:
+  eca_render_build_link:
+    label: Link
+    plugin: eca_render_build
+    configuration:
+      name: ''
+      token_name: ''
+      weight: null
+      mode: append
+      value: "\"#type\": link\n\"#url\": /admin/ai/context/items/add?duplicate=[entity:id]\n\"#title\": Duplicate"
+      use_yaml: true
+      validate_yaml: false
+    successors: {  }
+  eca_token_load_entity_entity:
+    label: 'Load original entity'
+    plugin: eca_token_load_entity
+    configuration:
+      token_name: original
+      from: id
+      entity_type: ai_context_item
+      entity_id: '[id]'
+      revision_id: ''
+      properties: ''
+      langcode: _interface
+      latest_revision: false
+      unchanged: false
+      object: entity
+    successors:
+      -
+        id: action_message_action_message
+        condition: ''
+  action_message_action_message:
+    label: 'Show duplicate message'
+    plugin: action_message_action
+    configuration:
+      message: 'You are duplicating "[original:label]"'
+      replace_tokens: true
+    successors:
+      -
+        id: eca_clone_entity_duplicate
+        condition: ''
+  eca_clone_entity_duplicate:
+    label: 'Duplicate content'
+    plugin: eca_clone_entity
+    configuration:
+      token_name: entity
+      label: ''
+      published: false
+      owner: ''
+      object: original
+    successors: {  }
+  eca_clone_entity_link:
+    label: Duplicate
+    plugin: eca_clone_entity
+    configuration:
+      token_name: temp
+      label: ''
+      published: false
+      owner: ''
+      object: entity
+    successors:
+      -
+        id: eca_render_build_link
+        condition: eca_entity_is_accessible_link
+  eca_token_load_route_param_parmeter:
+    label: 'Load route parameter'
+    plugin: eca_token_load_route_param
+    configuration:
+      token_name: entity
+      request: 2
+      parameter_name: ai_context_item
+      raw_value: false
+    successors:
+      -
+        id: eca_clone_entity_link
+        condition: ''
+  eca_token_load_query_arg_query:
+    label: 'Load entity ID'
+    plugin: eca_token_load_query_arg
+    configuration:
+      token_name: id
+      argument_name: duplicate
+    successors:
+      -
+        id: eca_token_load_entity_entity
+        condition: ''
