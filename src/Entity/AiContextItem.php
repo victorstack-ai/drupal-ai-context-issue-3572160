@@ -24,6 +24,7 @@ use Drupal\user\EntityOwnerTrait;
  *   handlers = {
  *     "list_builder" = "Drupal\ai_context\AiContextItemListBuilder",
  *     "view_builder" = "Drupal\Core\Entity\EntityViewBuilder",
+ *     "views_data" = "Drupal\views\EntityViewsData",
  *     "form" = {
  *       "add" = "Drupal\ai_context\Form\AiContextItemForm",
  *       "edit" = "Drupal\ai_context\Form\AiContextItemForm",

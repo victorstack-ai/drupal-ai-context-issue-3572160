@@ -19,3 +19,38 @@
 .action-link.action-link--icon-trash {
   padding-block: calc(var(--gin-spacing-xs) - var(--gin-spacing-xxxs)) !important;
 }
+
+/* Status markers - uses Gin's variables with fallbacks for non-Gin themes */
+.view-ai-context-items .views-field .marker {
+  font-size: var(--gin-font-size-xxs, 0.75rem);
+  font-weight: var(--gin-font-weight-semibold, 600);
+  display: inline-block;
+  padding: 0.125em 0.75em;
+  border-radius: var(--gin-border-l, 4px);
+  color: var(--gin-status-text, #626262);
+  background: var(--gin-status-bg, #eee);
+}
+
+.view-ai-context-items .views-field .marker--published {
+  color: var(--gin-status-success-text, #1d6844);
+  background-color: var(--gin-status-success-bg, rgba(38, 167, 105, 0.19));
+}
+
+.view-ai-context-items .views-field .marker--scheduled {
+  color: var(--gin-status-warning-text, #826b1f) !important;
+  background: var(--gin-status-warning-bg, rgba(226, 151, 0, 0.15)) !important;
+}
+
+.view-ai-context-items td.views-field-description__value .description-truncate {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: wrap;
+}
+
+/* Ensure any nested elements don't break truncation */
+.view-ai-context-items td.views-field-description__value .description-truncate * {
+  display: inline;
+}

@@ -8,6 +8,7 @@ dependencies:
   - ai_agents:ai_agents
   - drupal:content_moderation
   - drupal:taxonomy
+  - drupal:views
   - eca:eca_content
   - eca:eca_misc
   - eca:eca_render

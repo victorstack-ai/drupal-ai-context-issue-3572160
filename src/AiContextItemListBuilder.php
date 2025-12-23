@@ -33,7 +33,7 @@ final class AiContextItemListBuilder extends EntityListBuilder {
     $description = $entity->getDescription();
     // Strip HTML tags from description before truncating.
     $description = strip_tags($description);
-    $row['description'] = Unicode::truncate($description, 400);
+    $row['description'] = Unicode::truncate($description, 200);
 
     $row['status'] = $entity->isPublished() ? $this->t('published') : $this->t('not published');
 
