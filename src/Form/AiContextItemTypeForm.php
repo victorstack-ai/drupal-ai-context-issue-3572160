@@ -75,10 +75,8 @@ class AiContextItemTypeForm extends BundleEntityFormBase {
 
     $status = $type->save();
 
-    $this->messenger()->addStatus($this->t('Publishing and scheduling settings have been saved.'));
-    $form_state->setRedirect('entity.ai_context_item_type.edit_form', [
-      'ai_context_item_type' => $type->id(),
-    ]);
+    $this->messenger()->addStatus($this->t('Context item settings have been saved.'));
+    $form_state->setRedirect('ai_context.settings.items');
 
     return $status;
   }

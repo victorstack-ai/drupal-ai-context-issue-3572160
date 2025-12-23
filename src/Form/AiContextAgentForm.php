@@ -15,12 +15,12 @@ use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Configure AI Agent context pool settings.
+ * Configure AI Agent context settings.
  */
-final class AiAgentContextPoolForm extends ConfigFormBase {
+final class AiContextAgentForm extends ConfigFormBase {
 
   /**
-   * Constructs an AiAgentContextPoolForm object.
+   * Constructs an AiContextAgentForm object.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The config factory.
@@ -52,7 +52,7 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function getFormId(): string {
-    return 'ai_agent_context_pool_form';
+    return 'ai_context_agent_form';
   }
 
   /**
@@ -303,8 +303,8 @@ final class AiAgentContextPoolForm extends ConfigFormBase {
       '@agent' => $agent_id,
     ]));
 
-    // Redirect back to the pools list.
-    $form_state->setRedirect('ai_context.pools');
+    // Redirect back to the agents list.
+    $form_state->setRedirect('ai_context.context_agents');
   }
 
 }

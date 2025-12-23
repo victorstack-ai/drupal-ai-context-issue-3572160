@@ -13,12 +13,12 @@ use Drupal\Core\Link;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Configure AI Context pools.
+ * Configure AI Context agents.
  */
-final class AiContextPoolsForm extends ConfigFormBase {
+final class AiContextAgentsForm extends ConfigFormBase {
 
   /**
-   * Constructs an AiContextPoolsForm object.
+   * Constructs an AiContextAgentsForm object.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The config factory.
@@ -50,7 +50,7 @@ final class AiContextPoolsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function getFormId(): string {
-    return 'ai_context_pools_overview_form';
+    return 'ai_context_agents_overview_form';
   }
 
   /**
@@ -139,7 +139,7 @@ final class AiContextPoolsForm extends ConfigFormBase {
           'operations' => [
             'data' => Link::createFromRoute(
               $this->t('Configure context items'),
-              'ai_context.agent_pool_edit',
+              'ai_context.context_agent_edit',
               ['ai_agent' => $agent_id],
               ['attributes' => ['class' => ['button', 'button--small']]]
             ),

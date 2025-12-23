@@ -14,12 +14,29 @@ ai_context.overview:
   requirements:
     _permission: 'view ai context items+create ai context item+administer ai context'
 
-# Publishing & scheduling settings - uses the type entity form so Scheduler adds its fields.
-entity.ai_context_item_type.edit_form:
-  path: '/admin/ai/context/publishing'
+# Settings parent route - redirects to general settings
+ai_context.settings:
+  path: '/admin/ai/context/settings'
+  defaults:
+    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToGeneralSettings'
+  requirements:
+    _permission: 'administer ai context'
+
+# General settings sub-route
+ai_context.settings.general:
+  path: '/admin/ai/context/settings/general'
+  defaults:
+    _form: '\Drupal\ai_context\Form\AiContextSettingsForm'
+    _title: 'Context General Settings'
+  requirements:
+    _permission: 'administer ai context'
+
+# Context item settings - uses the type entity form so Scheduler adds its fields.
+ai_context.settings.items:
+  path: '/admin/ai/context/settings/items'
   defaults:
     _entity_form: 'ai_context_item_type.edit'
-    _title: 'Publishing & Scheduling'
+    _title: 'Context Items Settings'
     ai_context_item_type: 'default'
   requirements:
     _permission: 'administer ai context'
@@ -27,15 +44,6 @@ entity.ai_context_item_type.edit_form:
     parameters:
       ai_context_item_type:
         type: entity:ai_context_item_type
-
-# @todo For now, these live together with the top level menu item.
-ai_context.settings:
-  path: '/admin/ai/context/settings'
-  defaults:
-    _form: '\Drupal\ai_context\Form\AiContextSettingsForm'
-    _title: 'General Settings'
-  requirements:
-    _permission: 'administer ai context'
 
 ai_context.global:
   path: '/admin/ai/context/global'
@@ -45,21 +53,21 @@ ai_context.global:
   requirements:
     _permission: 'create ai global context'
 
-# @todo For now, these live together with the top level menu item.
-ai_context.pools:
-  path: '/admin/ai/context/pools'
+# Agent context settings
+ai_context.context_agents:
+  path: '/admin/ai/context/settings/agents'
   defaults:
-    _form: '\Drupal\ai_context\Form\AiContextPoolsForm'
-    _title: 'Agent Context'
+    _form: '\Drupal\ai_context\Form\AiContextAgentsForm'
+    _title: 'Context Agents Settings'
   requirements:
     _permission: 'administer ai context'
 
-# @todo For now, these live together with the top level menu item.
-ai_context.agent_pool_edit:
-  path: '/admin/ai/context/pools/{ai_agent}/edit'
+# Agent context edit form
+ai_context.context_agent_edit:
+  path: '/admin/ai/context/settings/agents/{ai_agent}/edit'
   defaults:
-    _form: '\Drupal\ai_context\Form\AiAgentContextPoolForm'
-    _title_callback: '\Drupal\ai_context\Form\AiAgentContextPoolForm::getTitle'
+    _form: '\Drupal\ai_context\Form\AiContextAgentForm'
+    _title_callback: '\Drupal\ai_context\Form\AiContextAgentForm::getTitle'
   requirements:
     _permission: 'administer ai context'
     ai_agent: '[a-zA-Z0-9_]+'

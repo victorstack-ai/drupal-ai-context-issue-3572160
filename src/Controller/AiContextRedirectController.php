@@ -24,5 +24,16 @@ final class AiContextRedirectController extends ControllerBase {
     return new RedirectResponse($url->toString(), 301);
   }
 
+  /**
+   * Redirects to the General Settings page.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   A redirect response.
+   */
+  public function redirectToGeneralSettings(): RedirectResponse {
+    $url = Url::fromRoute('ai_context.settings.general');
+    return new RedirectResponse($url->toString(), 301);
+  }
+
 }
 

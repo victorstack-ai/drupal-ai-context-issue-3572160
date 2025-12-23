@@ -10,23 +10,31 @@ ai_context.collection_tab:
   title: 'Context Items'
   weight: 10
 
-ai_context.publishing_tab:
-  route_name: entity.ai_context_item_type.edit_form
+# Settings tab - top level
+ai_context.settings_tab:
+  route_name: ai_context.settings.general
   base_route: ai_context.global
-  title: 'Publishing & Scheduling'
+  title: 'Settings'
   weight: 20
 
-ai_context.pools_tab:
-  route_name: ai_context.pools
-  base_route: ai_context.global
-  title: 'Agent Context'
-  weight: 30
+# Settings sub-tabs (secondary local tasks)
+ai_context.settings.general_tab:
+  route_name: ai_context.settings.general
+  title: 'General'
+  parent_id: ai_context.settings_tab
+  weight: 0
 
-ai_context.settings_tab:
-  route_name: ai_context.settings
-  base_route: ai_context.global
-  title: 'General Settings'
-  weight: 40
+ai_context.settings.items_tab:
+  route_name: ai_context.settings.items
+  title: 'Items'
+  parent_id: ai_context.settings_tab
+  weight: 10
+
+ai_context.settings.context_agents_tab:
+  route_name: ai_context.context_agents
+  title: 'Agents'
+  parent_id: ai_context.settings_tab
+  weight: 20
 
 entity.ai_context_item.canonical:
   route_name: entity.ai_context_item.canonical
