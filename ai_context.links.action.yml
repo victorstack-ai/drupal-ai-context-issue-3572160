@@ -1,5 +1,7 @@
 ai_context.add:
   route_name: entity.ai_context_item.add_form
   title: 'Add AI Context Item'
+  route_parameters:
+    ai_context_item_type: 'default'
   appears_on:
     - entity.ai_context_item.collection

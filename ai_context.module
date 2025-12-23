@@ -7,11 +7,33 @@
 
 use Drupal\ai_agents\Form\AiAgentForm;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
+
+/**
+ * Implements hook_module_implements_alter().
+ *
+ * Ensure our form_alter runs after Scheduler's so we can modify its elements.
+ */
+function ai_context_module_implements_alter(array &$implementations, string $hook): void {
+  if ($hook === 'form_alter' && isset($implementations['ai_context'])) {
+    $group = $implementations['ai_context'];
+    unset($implementations['ai_context']);
+    $implementations['ai_context'] = $group;
+  }
+}
 
 /**
  * Implements hook_form_alter().
  */
 function ai_context_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  // Move Scheduler fields to sidebar for AI Context Item entity forms.
+  if (str_starts_with($form_id, 'ai_context_item_') && str_contains($form_id, '_form')) {
+    // Check for scheduler_settings (the fieldset containing the date fields).
+    if (isset($form['scheduler_settings'])) {
+      $form['scheduler_settings']['#group'] = 'advanced';
+    }
+  }
+
   $form_object = $form_state->getFormObject();
   if ($form_object instanceof AiAgentForm) {
     // Build options list of ai_context_item entities.
@@ -90,6 +112,71 @@ function ai_context_ai_agent_form_submit_pool(array $form, FormStateInterface $f
     ];
   }
   $config->set('agents', $agents)->save();
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for ai_context_item_type_edit_form.
+ *
+ * Customizes Scheduler fieldset labels since we only have one bundle type.
+ */
+function ai_context_form_ai_context_item_type_edit_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  // Use #after_build because Scheduler adds its fields later in the form lifecycle.
+  $form['#after_build'][] = '_ai_context_customize_scheduler_type_form';
+}
+
+
+/**
+ * After-build callback to customize Scheduler form elements on type form.
+ */
+function _ai_context_customize_scheduler_type_form(array $form, FormStateInterface $form_state): array {
+  if (isset($form['scheduler'])) {
+    // Rename "Scheduler" to "Scheduling".
+    $form['scheduler']['#title'] = t('Scheduling');
+    // Clean up labels to remove "default" references.
+    _ai_context_clean_scheduler_labels($form['scheduler']);
+  }
+  return $form;
+}
+
+/**
+ * Recursively cleans scheduler labels to remove "default" type references.
+ *
+ * Scheduler uses %type placeholder which Drupal wraps in <em class="placeholder">
+ * tags, so we need to match that HTML structure.
+ *
+ * @param array &$element
+ *   The form element to process.
+ */
+function _ai_context_clean_scheduler_labels(array &$element): void {
+  // The %type placeholder renders as <em class="placeholder">default</em>.
+  $placeholder = '<em class="placeholder">default</em>';
+
+  // Patterns to clean up - remove "default" type references.
+  $replacements = [
+    $placeholder . ' AI Context Items' => 'AI Context Items',
+    $placeholder . ' AI Context Item' => 'AI Context Item',
+    'the ' . $placeholder . ' ' => '',
+    'a ' . $placeholder . ' ' => 'an ',
+    // Also handle non-placeholder versions just in case.
+    'default AI Context Items' => 'AI Context Items',
+    'default AI Context Item' => 'AI Context Item',
+  ];
+
+  foreach (['#title', '#description'] as $property) {
+    if (isset($element[$property])) {
+      // Convert TranslatableMarkup to string, apply replacements.
+      $text = (string) $element[$property];
+      $cleaned = str_replace(array_keys($replacements), array_values($replacements), $text);
+      if ($cleaned !== $text) {
+        $element[$property] = $cleaned;
+      }
+    }
+  }
+
+  // Process child elements recursively.
+  foreach (Element::children($element) as $key) {
+    _ai_context_clean_scheduler_labels($element[$key]);
+  }
 }
 
 /**

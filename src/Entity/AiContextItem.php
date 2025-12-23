@@ -47,6 +47,7 @@ use Drupal\user\EntityOwnerTrait;
  *     "owner" = "uid",
  *     "status" = "status",
  *     "published" = "status",
+ *     "bundle" = "type",
  *   },
  *   revision_metadata_keys = {
  *     "revision_user" = "revision_uid",
@@ -62,20 +63,13 @@ use Drupal\user\EntityOwnerTrait;
  *     "version-history" = "/admin/ai/context/items/{ai_context_item}/revisions",
  *     "revision" = "/admin/ai/context/items/{ai_context_item}/revisions/{ai_context_item_revision}/view",
  *   },
- *   bundle_entity_type = NULL,
- *   field_ui_base_route = NULL,
+ *   bundle_entity_type = "ai_context_item_type",
+ *   bundle_label = @Translation("AI Context Item Type"),
  *   show_revision_ui = TRUE,
  * )
  */
 final class AiContextItem extends EditorialContentEntityBase implements EntityOwnerInterface, EntityPublishedInterface {
   use EntityOwnerTrait;
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getBundle(): string {
-    return 'ai_context_item';
-  }
 
   /**
    * {@inheritdoc}

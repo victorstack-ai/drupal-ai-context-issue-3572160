@@ -14,12 +14,26 @@ ai_context.overview:
   requirements:
     _permission: 'view ai context items+create ai context item+administer ai context'
 
+# Publishing & scheduling settings - uses the type entity form so Scheduler adds its fields.
+entity.ai_context_item_type.edit_form:
+  path: '/admin/ai/context/publishing'
+  defaults:
+    _entity_form: 'ai_context_item_type.edit'
+    _title: 'Publishing & Scheduling'
+    ai_context_item_type: 'default'
+  requirements:
+    _permission: 'administer ai context'
+  options:
+    parameters:
+      ai_context_item_type:
+        type: entity:ai_context_item_type
+
 # @todo For now, these live together with the top level menu item.
 ai_context.settings:
   path: '/admin/ai/context/settings'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextSettingsForm'
-    _title: 'AI Context Settings'
+    _title: 'General Settings'
   requirements:
     _permission: 'administer ai context'
 
@@ -27,7 +41,7 @@ ai_context.global:
   path: '/admin/ai/context/global'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextGlobalForm'
-    _title: 'Global AI Context'
+    _title: 'Global Context'
   requirements:
     _permission: 'create ai global context'
 
@@ -55,7 +69,7 @@ entity.ai_context_item.collection:
   path: '/admin/ai/context/items'
   defaults:
     _entity_list: 'ai_context_item'
-    _title: 'AI Context Items'
+    _title: 'Context Items'
   requirements:
     _permission: 'view ai context items'
 
@@ -64,8 +78,13 @@ entity.ai_context_item.add_form:
   defaults:
     _entity_form: 'ai_context_item.add'
     _title: 'Add AI Context Item'
+    ai_context_item_type: 'default'
   requirements:
-    _entity_create_access: 'ai_context_item'
+    _entity_create_access: 'ai_context_item:{ai_context_item_type}'
+  options:
+    parameters:
+      ai_context_item_type:
+        type: entity:ai_context_item_type
 
 entity.ai_context_item.edit_form:
   path: '/admin/ai/context/items/{ai_context_item}/edit'

@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Drupal\ai_context\Form;
 
-use Drupal\ai_context\Entity\AiContextItem;
-use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\ai_context\Entity\AiContextItemType;
 use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Component\Datetime\TimeInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\Core\Session\AccountInterface;
-use Drupal\Core\Url;
 
 /**
  * Add/Edit form for AI Context Item content entities.
@@ -22,11 +21,11 @@ use Drupal\Core\Url;
 final class AiContextItemForm extends ContentEntityForm {
 
   /**
-   * The config factory.
+   * The entity type manager.
    *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $configFactory;
+  protected $entityTypeManager;
 
   /**
    * The date formatter service.
@@ -51,16 +50,16 @@ final class AiContextItemForm extends ContentEntityForm {
    *   The entity type bundle service.
    * @param \Drupal\Component\Datetime\TimeInterface $time
    *   The time service.
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The config factory.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   *   The entity type manager.
    * @param \Drupal\Core\Datetime\DateFormatterInterface $date_formatter
    *   The date formatter service.
    * @param \Drupal\Core\Session\AccountInterface $current_user
    *   The current user.
    */
-  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, ConfigFactoryInterface $config_factory, DateFormatterInterface $date_formatter, AccountInterface $current_user) {
+  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EntityTypeManagerInterface $entity_type_manager, DateFormatterInterface $date_formatter, AccountInterface $current_user) {
     parent::__construct($entity_repository, $entity_type_bundle_info, $time);
-    $this->configFactory = $config_factory;
+    $this->entityTypeManager = $entity_type_manager;
     $this->dateFormatter = $date_formatter;
     $this->currentUser = $current_user;
   }
@@ -73,20 +72,30 @@ final class AiContextItemForm extends ContentEntityForm {
       $container->get('entity.repository'),
       $container->get('entity_type.bundle.info'),
       $container->get('datetime.time'),
-      $container->get('config.factory'),
+      $container->get('entity_type.manager'),
       $container->get('date.formatter'),
       $container->get('current_user')
     );
   }
 
   /**
+   * Gets the bundle entity for this AI Context Item.
+   *
+   * @return \Drupal\ai_context\Entity\AiContextItemType|null
+   *   The bundle entity, or NULL if not found.
+   */
+  protected function getBundleEntity(): ?AiContextItemType {
+    $bundle = $this->entity->bundle();
+    return $this->entityTypeManager->getStorage('ai_context_item_type')->load($bundle);
+  }
+
+  /**
    * {@inheritdoc}
    */
   protected function getNewRevisionDefault(): bool {
-    // Override to get default from settings instead of bundle entity.
-    $config = $this->configFactory->get('ai_context.settings');
-    $default_options = $config->get('default_options') ?? ['status' => 'status', 'revision' => 'revision'];
-    return isset($default_options['revision']);
+    // Get default from bundle entity (like nodes do).
+    $type = $this->getBundleEntity();
+    return $type ? $type->shouldCreateNewRevision() : TRUE;
   }
 
   /**
@@ -201,20 +210,20 @@ final class AiContextItemForm extends ContentEntityForm {
     $form['tags']['widget']['#description'] = $this->t('Taxonomy tags from the AI Context Tags vocabulary.');
     $form['tags']['widget']['#required'] = TRUE;
 
-    // Add publishing options section.
-    $config = $this->configFactory->get('ai_context.settings');
-    $default_options = $config->get('default_options') ?? ['status' => 'status', 'revision' => 'revision'];
+    // Get publishing defaults from bundle entity (like nodes do).
+    $type = $this->getBundleEntity();
+    $default_status = $type ? $type->getDefaultStatus() : TRUE;
+    $new_revision = $type ? $type->shouldCreateNewRevision() : TRUE;
 
     if (isset($form['status'])) {
-      // Set default for new entities based on settings.
+      // Set default for new entities based on bundle settings.
       if ($this->entity->isNew()) {
-        $published_default = isset($default_options['status']);
         // Handle different widget structures.
         if (isset($form['status']['widget']['value'])) {
-          $form['status']['widget']['value']['#default_value'] = $published_default;
+          $form['status']['widget']['value']['#default_value'] = $default_status;
         }
         elseif (isset($form['status']['widget'][0]['value'])) {
-          $form['status']['widget'][0]['value']['#default_value'] = $published_default;
+          $form['status']['widget'][0]['value']['#default_value'] = $default_status;
         }
       }
     }
@@ -222,16 +231,16 @@ final class AiContextItemForm extends ContentEntityForm {
     // Handle revision checkbox - it's added by ContentEntityForm::addRevisionableFormFields().
     // We need to modify it after parent::form() calls that method.
     if (isset($form['revision'])) {
-      // Override default value from settings.
-      if (isset($default_options['revision'])) {
+      // Override default value from bundle settings.
+      if ($new_revision) {
         $form['revision']['#default_value'] = TRUE;
-        // Disable the checkbox if revision is a default option.
+        // Disable the checkbox if revision is required by bundle.
         // This ensures revisions are always created when the default is set.
         $form['revision']['#disabled'] = TRUE;
-        $form['revision']['#description'] = $this->t('Revisions are required.');
+        $form['revision']['#description'] = $this->t('Revisions are required for this type.');
       }
       // Make revision checkbox visible for new entities if we have defaults.
-      if ($this->entity->isNew() && isset($default_options['revision'])) {
+      if ($this->entity->isNew() && $new_revision) {
         $form['revision']['#access'] = TRUE;
         // Also make the revision_information section visible.
         if (isset($form['revision_information'])) {
@@ -372,12 +381,11 @@ final class AiContextItemForm extends ContentEntityForm {
     /** @var \Drupal\ai_context\Entity\AiContextItem $entity */
     $entity = parent::buildEntity($form, $form_state);
 
-    // If revision checkbox is disabled (because it's a default option), the form
-    // value won't be submitted. Check config and force revision if needed.
+    // If revision checkbox is disabled (because it's required by bundle), the form
+    // value won't be submitted. Check bundle settings and force revision if needed.
     if ($this->showRevisionUi() && $form_state->isValueEmpty('revision') && !$entity->isNew()) {
-      $config = $this->configFactory->get('ai_context.settings');
-      $default_options = $config->get('default_options') ?? [];
-      if (isset($default_options['revision'])) {
+      $type = $this->getBundleEntity();
+      if ($type && $type->shouldCreateNewRevision()) {
         $entity->setNewRevision();
         if ($entity instanceof \Drupal\Core\Entity\RevisionLogInterface) {
           $entity->setRevisionUserId($this->currentUser()->id());

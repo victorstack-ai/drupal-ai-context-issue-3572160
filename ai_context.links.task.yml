@@ -10,17 +10,23 @@ ai_context.collection_tab:
   title: 'Context Items'
   weight: 10
 
+ai_context.publishing_tab:
+  route_name: entity.ai_context_item_type.edit_form
+  base_route: ai_context.global
+  title: 'Publishing & Scheduling'
+  weight: 20
+
 ai_context.pools_tab:
   route_name: ai_context.pools
   base_route: ai_context.global
   title: 'Agent Context'
-  weight: 20
+  weight: 30
 
 ai_context.settings_tab:
   route_name: ai_context.settings
   base_route: ai_context.global
-  title: 'Settings'
-  weight: 30
+  title: 'General Settings'
+  weight: 40
 
 entity.ai_context_item.canonical:
   route_name: entity.ai_context_item.canonical

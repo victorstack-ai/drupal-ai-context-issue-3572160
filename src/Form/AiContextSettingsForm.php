@@ -116,23 +116,6 @@ final class AiContextSettingsForm extends ConfigFormBase {
       '#description' => $this->t('Lists configured providers and their models for the chat_with_tools operation.'),
     ];
 
-    $form['publishing'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Publishing options'),
-      '#open' => TRUE,
-    ];
-
-    $form['publishing']['default_options'] = [
-      '#type' => 'checkboxes',
-      '#title' => $this->t('Default options'),
-      '#default_value' => $config->get('default_options') ?? ['status' => 'status', 'revision' => 'revision'],
-      '#options' => [
-        'status' => $this->t('Published'),
-        'revision' => $this->t('Create new revision'),
-      ],
-      '#description' => $this->t('These options will be used as defaults when creating new AI Context Items. Users with sufficient access rights will be able to override these options. If "Create new revision" is enabled, the revision option will be disabled on entity forms to ensure revisions are always created.'),
-    ];
-
     return parent::buildForm($form, $form_state);
   }
 
@@ -154,19 +137,12 @@ final class AiContextSettingsForm extends ConfigFormBase {
       }
     }
 
-    $default_options = $form_state->getValue('default_options') ?? [];
-    // Filter out unchecked options (they come as 0).
-    $default_options = array_filter($default_options, function ($value) {
-      return $value !== 0 && $value !== FALSE;
-    });
-
     $this->configFactory->getEditable('ai_context.settings')
       ->set('strategy', $strategy)
       ->set('max_context_items', (int) $form_state->getValue('max_context_items'))
       ->set('max_tokens', (int) $form_state->getValue('max_tokens'))
       ->set('provider_id', $provider_id)
       ->set('model_id', $model_id)
-      ->set('default_options', $default_options)
       ->save();
 
     parent::submitForm($form, $form_state);

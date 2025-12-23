@@ -1,6 +1,26 @@
 # Note: ai_context_item is a content entity and uses field storage schema
 # instead of config schema. Field schemas are automatically generated.
 
+ai_context.ai_context_item_type.*:
+  type: config_entity
+  label: 'AI Context Item Type'
+  mapping:
+    id:
+      type: string
+      label: 'Machine name'
+    label:
+      type: label
+      label: 'Label'
+    description:
+      type: text
+      label: 'Description'
+    new_revision:
+      type: boolean
+      label: 'Create new revision by default'
+    default_status:
+      type: boolean
+      label: 'Published by default'
+
 ai_context.settings:
   type: config_object
   label: 'AI Context settings'
