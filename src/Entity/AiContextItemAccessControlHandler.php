@@ -119,8 +119,28 @@ final class AiContextItemAccessControlHandler extends EntityAccessControlHandler
 
     switch ($operation) {
       case 'view':
-        // View access is handled by the collection route permission.
-        return AccessResult::neutral();
+        // Administer permission bypasses all checks.
+        if ($account->hasPermission('administer ai context')) {
+          return AccessResult::allowed()->cachePerPermissions()->addCacheableDependency($entity);
+        }
+        // Check if the entity is published.
+        if ($entity->isPublished()) {
+          // Published items can be viewed by anyone with 'view ai context items'.
+          if ($account->hasPermission('view ai context items')) {
+            return AccessResult::allowed()->cachePerPermissions()->addCacheableDependency($entity);
+          }
+        }
+        else {
+          // Unpublished items need special permission.
+          if ($account->hasPermission('view any unpublished ai context item')) {
+            return AccessResult::allowed()->cachePerPermissions()->addCacheableDependency($entity);
+          }
+          // Allow owners to view their own unpublished items.
+          if ($is_owner && $account->hasPermission('view ai context items')) {
+            return AccessResult::allowed()->cachePerPermissions()->cachePerUser()->addCacheableDependency($entity);
+          }
+        }
+        return AccessResult::neutral()->cachePerPermissions()->addCacheableDependency($entity);
 
       case 'update':
         // Administer permission bypasses all checks.

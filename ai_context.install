@@ -1,0 +1,135 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the AI Context module.
+ */
+
+use Drupal\workflows\Entity\Workflow;
+
+/**
+ * Creates the basic_editorial workflow if it doesn't exist.
+ *
+ * This ensures the module works on both vanilla Drupal and Drupal CMS.
+ *
+ * @return \Drupal\workflows\WorkflowInterface
+ *   The workflow entity.
+ */
+function _ai_context_ensure_workflow(): Workflow {
+  $workflow = Workflow::load('basic_editorial');
+
+  if (!$workflow) {
+    // Create the basic_editorial workflow matching Drupal CMS configuration.
+    $workflow = Workflow::create([
+      'id' => 'basic_editorial',
+      'label' => 'Basic',
+      'type' => 'content_moderation',
+    ]);
+
+    /** @var \Drupal\content_moderation\Plugin\WorkflowType\ContentModerationInterface $plugin */
+    $plugin = $workflow->getTypePlugin();
+
+    // Add states.
+    $plugin->addState('draft', [
+      'label' => 'Draft',
+      'published' => FALSE,
+      'default_revision' => FALSE,
+      'weight' => -1,
+    ]);
+    $plugin->addState('published', [
+      'label' => 'Published',
+      'published' => TRUE,
+      'default_revision' => TRUE,
+      'weight' => 0,
+    ]);
+    $plugin->addState('unpublished', [
+      'label' => 'Unpublished',
+      'published' => FALSE,
+      'default_revision' => TRUE,
+      'weight' => 1,
+    ]);
+
+    // Add transitions.
+    $plugin->addTransition('create_new_draft', 'Create new draft', ['draft', 'published', 'unpublished'], 'draft');
+    $plugin->addTransition('publish', 'Publish', ['draft', 'published', 'unpublished'], 'published');
+    $plugin->addTransition('unpublish', 'Unpublish', ['published'], 'unpublished');
+
+    // Set default moderation state.
+    $plugin->setConfiguration(['default_moderation_state' => 'draft'] + $plugin->getConfiguration());
+  }
+
+  return $workflow;
+}
+
+/**
+ * Adds AI Context Item entity type to the basic_editorial workflow.
+ *
+ * This is a helper function used by both hook_install() and update hooks.
+ */
+function _ai_context_add_to_workflow(): void {
+  $workflow = _ai_context_ensure_workflow();
+
+  /** @var \Drupal\content_moderation\Plugin\WorkflowType\ContentModerationInterface $plugin */
+  $plugin = $workflow->getTypePlugin();
+
+  // Check if already added to avoid duplicate operations.
+  $bundles = $plugin->getBundlesForEntityType('ai_context_item');
+  if (!in_array('default', $bundles, TRUE)) {
+    $plugin->addEntityTypeAndBundle('ai_context_item', 'default');
+  }
+
+  $workflow->save();
+}
+
+/**
+ * Implements hook_install().
+ */
+function ai_context_install(): void {
+  _ai_context_add_to_workflow();
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function ai_context_uninstall(): void {
+  // Remove ai_context_item from the basic_editorial workflow if it exists.
+  $workflow = Workflow::load('basic_editorial');
+  if ($workflow) {
+    /** @var \Drupal\content_moderation\Plugin\WorkflowType\ContentModerationInterface $plugin */
+    $plugin = $workflow->getTypePlugin();
+    $plugin->removeEntityTypeAndBundle('ai_context_item', 'default');
+
+    // Check if there are any remaining entity types using this workflow.
+    $entity_types = $plugin->getEntityTypes();
+    if (empty($entity_types)) {
+      // No other entity types use this workflow, so we can delete it
+      // (only if we created it - i.e., not on Drupal CMS).
+      // For safety, we leave the workflow in place to avoid deleting
+      // a workflow that might have been manually configured.
+    }
+
+    $workflow->save();
+  }
+
+  // Delete ECA configuration that may not be automatically removed.
+  $config_factory = \Drupal::configFactory();
+  $config_factory->getEditable('eca.eca.ai_context_item_duplicate')->delete();
+
+  // Remove ai_context_tags vocabulary if it's empty.
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $vocabulary = $entity_type_manager->getStorage('taxonomy_vocabulary')->load('ai_context_tags');
+  if ($vocabulary) {
+    // Check if the vocabulary has any terms.
+    $term_count = $entity_type_manager->getStorage('taxonomy_term')
+      ->getQuery()
+      ->condition('vid', 'ai_context_tags')
+      ->accessCheck(FALSE)
+      ->count()
+      ->execute();
+
+    if ($term_count == 0) {
+      $vocabulary->delete();
+    }
+  }
+}
+

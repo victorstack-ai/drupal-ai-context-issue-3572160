@@ -6,8 +6,10 @@ package: AI
 dependencies:
   - ai:ai
   - ai_agents:ai_agents
+  - drupal:content_moderation
   - drupal:taxonomy
   - eca:eca_content
   - eca:eca_misc
   - eca:eca_render
   - scheduler:scheduler
+  - scheduler_content_moderation_integration:scheduler_content_moderation_integration

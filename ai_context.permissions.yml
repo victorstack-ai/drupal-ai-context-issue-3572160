@@ -6,6 +6,10 @@ view ai context items:
   title: 'View AI Context Items'
   description: 'View the AI Context Items listing page.'
   restrict access: true
+view any unpublished ai context item:
+  title: 'View any unpublished AI Context Item'
+  description: 'View unpublished AI Context Items regardless of author.'
+  restrict access: true
 create ai global context:
   title: 'Administer AI Global Context'
   description: 'Edit the site-wide AI context.'
@@ -41,4 +45,12 @@ revert all ai context item revisions:
 delete all ai context item revisions:
   title: 'Delete all AI Context Item revisions'
   description: 'Delete any revision of AI Context Items. To delete a revision, you also need permission to delete the AI Context Item.'
+  restrict access: true
+schedule publishing of ai_context_items:
+  title: 'Schedule publishing of AI Context Items'
+  description: 'Schedule AI Context Items for future publishing or unpublishing.'
+  restrict access: true
+view scheduled ai context item:
+  title: 'View scheduled AI Context Item'
+  description: 'View AI Context Items that are scheduled for publishing.'
   restrict access: true

@@ -31,6 +31,43 @@ function ai_context_form_alter(array &$form, FormStateInterface $form_state, str
     // Check for scheduler_settings (the fieldset containing the date fields).
     if (isset($form['scheduler_settings'])) {
       $form['scheduler_settings']['#group'] = 'advanced';
+      $form['scheduler_settings']['#weight'] = 80;
+    }
+
+    // Move publish_on and unpublish_on into scheduler_settings if they exist separately.
+    if (isset($form['publish_on']) && isset($form['scheduler_settings'])) {
+      $form['publish_on']['#group'] = 'scheduler_settings';
+    }
+    if (isset($form['unpublish_on']) && isset($form['scheduler_settings'])) {
+      $form['unpublish_on']['#group'] = 'scheduler_settings';
+    }
+
+    // Move moderation fields into revision_information section to match node form behavior.
+    if (isset($form['revision_information'])) {
+      // Move moderation_state into revision_information.
+      if (isset($form['moderation_state'])) {
+        $form['revision_information']['moderation_state'] = $form['moderation_state'];
+        $form['revision_information']['moderation_state']['#weight'] = 200;
+        unset($form['moderation_state']);
+      }
+
+      // Move publish_status (scheduler moderation target) into revision_information.
+      if (isset($form['publish_status'])) {
+        $form['revision_information']['publish_status'] = $form['publish_status'];
+        $form['revision_information']['publish_status']['#weight'] = 201;
+        unset($form['publish_status']);
+      }
+
+      // Ensure revision fields have lower weights so they appear first.
+      if (isset($form['revision_information']['revision'])) {
+        $form['revision_information']['revision']['#weight'] = 10;
+      }
+      if (isset($form['revision_information']['revision_log'])) {
+        $form['revision_information']['revision_log']['#weight'] = 20;
+      }
+      if (isset($form['revision_information']['revision_log_message'])) {
+        $form['revision_information']['revision_log_message']['#weight'] = 25;
+      }
     }
   }
 

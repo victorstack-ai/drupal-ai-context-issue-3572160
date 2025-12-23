@@ -119,9 +119,23 @@ final class AiContextItemForm extends ContentEntityForm {
       '#tree' => TRUE,
       '#access' => $this->currentUser->hasPermission('administer ai context'),
     ];
+    // Show moderation state if available, otherwise fall back to published status.
+    $moderation_state_label = NULL;
+    if (\Drupal::moduleHandler()->moduleExists('content_moderation') && !$entity->isNew()) {
+      $moderation_info = \Drupal::service('content_moderation.moderation_information');
+      if ($moderation_info->isModeratedEntity($entity)) {
+        $state = $entity->get('moderation_state')->value;
+        if ($state) {
+          $workflow = $moderation_info->getWorkflowForEntity($entity);
+          if ($workflow && $workflow->getTypePlugin()->hasState($state)) {
+            $moderation_state_label = $workflow->getTypePlugin()->getState($state)->label();
+          }
+        }
+      }
+    }
     $form['meta']['published'] = [
       '#type' => 'item',
-      '#markup' => $entity->isPublished() ? $this->t('Published') : $this->t('Not published'),
+      '#markup' => $moderation_state_label ?? ($entity->isPublished() ? $this->t('Published') : $this->t('Not published')),
       '#access' => !$entity->isNew(),
       '#wrapper_attributes' => ['class' => ['entity-meta__title']],
     ];
@@ -242,11 +256,17 @@ final class AiContextItemForm extends ContentEntityForm {
       // Make revision checkbox visible for new entities if we have defaults.
       if ($this->entity->isNew() && $new_revision) {
         $form['revision']['#access'] = TRUE;
-        // Also make the revision_information section visible.
-        if (isset($form['revision_information'])) {
-          $form['revision_information']['#access'] = TRUE;
-          $form['revision_information']['#open'] = TRUE;
-        }
+      }
+    }
+
+    // Ensure revision_information section is visible and open when we have
+    // moderation state or revision fields.
+    if (isset($form['revision_information'])) {
+      $has_moderation = isset($form['moderation_state']);
+      $has_revision = isset($form['revision']) && !empty($form['revision']['#access']);
+      if ($has_moderation || $has_revision) {
+        $form['revision_information']['#access'] = TRUE;
+        $form['revision_information']['#open'] = TRUE;
       }
     }
 
@@ -254,25 +274,6 @@ final class AiContextItemForm extends ContentEntityForm {
     $active_theme = \Drupal::theme()->getActiveTheme();
     if ($active_theme && ($active_theme->getName() === 'gin' || array_key_exists('gin', $active_theme->getBaseThemeExtensions()))) {
       $form['#gin_content_form'] = TRUE;
-      // Ensure status field is in the correct group for Gin.
-      // We need to move the status widget specifically.
-      if (isset($form['status'])) {
-        $form['status']['#group'] = 'status';
-        // Ensure the widget itself is also moved if it exists as a child.
-        if (isset($form['status']['widget'])) {
-          $form['status']['widget']['#group'] = 'status';
-          // Remove description from widget if present to make it look better in sticky header.
-          if (isset($form['status']['widget']['#description'])) {
-            unset($form['status']['widget']['#description']);
-          }
-          if (isset($form['status']['widget']['value']['#description'])) {
-            unset($form['status']['widget']['value']['#description']);
-          }
-          if (isset($form['status']['widget'][0]['value']['#description'])) {
-            unset($form['status']['widget'][0]['value']['#description']);
-          }
-        }
-      }
     }
 
     return $form;
