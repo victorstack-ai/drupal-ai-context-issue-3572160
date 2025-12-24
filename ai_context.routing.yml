@@ -45,14 +45,6 @@ ai_context.settings.items:
       ai_context_item_type:
         type: entity:ai_context_item_type
 
-ai_context.global:
-  path: '/admin/ai/context/global'
-  defaults:
-    _form: '\Drupal\ai_context\Form\AiContextGlobalForm'
-    _title: 'Global Context'
-  requirements:
-    _permission: 'create ai global context'
-
 # Agent context settings
 ai_context.context_agents:
   path: '/admin/ai/context/settings/agents'

@@ -31,6 +31,9 @@ ai_context.settings:
     max_context_items:
       type: integer
       label: 'Max context items to inject'
+    max_global_items:
+      type: integer
+      label: 'Max global context items'
     max_tokens:
       type: integer
       label: 'Max token budget'
@@ -65,13 +68,3 @@ ai_context.agent_pools:
               type: string
               label: 'AI Context Item ID'
 
-ai_context.global_context:
-  type: config_object
-  label: 'Global AI Context'
-  mapping:
-    description:
-      type: text
-      label: 'Description'
-    content:
-      type: text
-      label: 'Content (Markdown)'

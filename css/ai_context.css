@@ -41,6 +41,12 @@
   background: var(--gin-status-warning-bg, rgba(226, 151, 0, 0.15)) !important;
 }
 
+/* Center the Global column */
+.view-ai-context-items th.views-field-is-global,
+.view-ai-context-items td.views-field-is-global {
+  text-align: center;
+}
+
 .view-ai-context-items td.views-field-description__value .description-truncate {
   display: block;
   width: 100%;

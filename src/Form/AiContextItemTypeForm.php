@@ -41,7 +41,7 @@ class AiContextItemTypeForm extends BundleEntityFormBase {
     $form['publishing'] = [
       '#type' => 'details',
       '#title' => $this->t('Publishing'),
-      '#open' => FALSE,
+      '#open' => TRUE,
       '#weight' => -10,
     ];
 

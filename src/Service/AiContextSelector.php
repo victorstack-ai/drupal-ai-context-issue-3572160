@@ -34,10 +34,10 @@ final class AiContextSelector {
   /**
    * Selects context IDs and renders a compact block.
    *
-   * - If neither a pool nor always_include is configured for the agent, returns
-   * none.
-   * - Always respects max_context_items; always_include entries are prepended.
-   * - Global context is always included.
+   * Selection priority order:
+   * 1. Global context items (is_global=TRUE)
+   * 2. Agent's always_include items
+   * 3. Ranked items from agent's pool
    *
    * @param string $task
    *   The task description / user prompt.
@@ -52,16 +52,34 @@ final class AiContextSelector {
    *   The selected context IDs and text.
    */
   public function select(string $task, string $agentId = '', array $alwaysParam = [], ?int $maxOverride = NULL): array {
+    $settings = $this->configFactory->get('ai_context.settings');
+    $maxGlobalItems = (int) ($settings->get('max_global_items') ?? 3);
 
-    // Check for global context and always include if configured.
-    $globalText = $this->renderer->renderGlobal();
-    $hasGlobalContext = !empty($globalText);
+    // Load all published context items and separate global from regular.
+    $storage = $this->entityTypeManager->getStorage('ai_context_item');
+    $query = $storage->getQuery()
+      ->accessCheck(TRUE)
+      ->condition('status', 1);
+    $allIds = $query->execute();
+    $allItems = $storage->loadMultiple($allIds);
 
-    // Check for always included context.
+    // Separate global items (respect max_global_items limit).
+    $globalIds = [];
+    $regularItems = [];
+    foreach ($allItems as $id => $item) {
+      if ($item->isGlobal() && count($globalIds) < $maxGlobalItems) {
+        $globalIds[] = (string) $id;
+      }
+      else {
+        $regularItems[$id] = $item;
+      }
+    }
+
+    // Check for always included context from agent config.
     $poolIds = [];
     $alwaysCfg = [];
     if ($agentId !== '') {
-      $maps = (array) $this->configFactory->get('ai_context.agent_pools')->get('agents') ?? [];
+      $maps = (array) ($this->configFactory->get('ai_context.agent_pools')->get('agents') ?? []);
       foreach ($maps as $map) {
         if (($map['id'] ?? '') === $agentId) {
           $poolIds = array_values(array_filter((array) ($map['context_items'] ?? [])));
@@ -74,21 +92,22 @@ final class AiContextSelector {
     // Merge always_include from config and tool param.
     $always = array_values(array_unique(array_merge($alwaysCfg, $alwaysParam)));
 
-    // Filter out unpublished items from always include list.
+    // Filter out unpublished and already-global items from always include list.
     if (!empty($always)) {
-      $always_entities = $this->entityTypeManager->getStorage('ai_context_item')->loadMultiple($always);
-      $always = array_keys(array_filter($always_entities, function ($entity) {
-        return $entity->isPublished();
+      $alwaysEntities = $storage->loadMultiple($always);
+      $always = array_keys(array_filter($alwaysEntities, function ($entity) use ($globalIds) {
+        return $entity->isPublished() && !in_array((string) $entity->id(), $globalIds, TRUE);
       }));
     }
 
     // If nothing is defined at all, return none.
-    if (!$hasGlobalContext && empty($poolIds) && empty($always)) {
+    if (empty($globalIds) && empty($poolIds) && empty($always)) {
       return ['ids' => [], 'text' => ''];
     }
 
-    // Exclude always from pool to maximize variety.
-    $poolForSelection = array_values(array_diff($poolIds, $always));
+    // Exclude always and global from pool to maximize variety.
+    $excludeFromPool = array_merge($always, $globalIds);
+    $poolForSelection = array_values(array_diff($poolIds, $excludeFromPool));
     $ranked = [];
     if (!empty($poolForSelection)) {
       $ranked = $this->router->getRelevantContexts($task, $poolForSelection);
@@ -96,19 +115,19 @@ final class AiContextSelector {
 
     $limit = $maxOverride !== NULL && $maxOverride >= 1
       ? $maxOverride
-      : (int) ($this->configFactory->get('ai_context.settings')->get('max_context_items') ?? 3);
+      : (int) ($settings->get('max_context_items') ?? 3);
 
-    $final = array_slice(array_values(array_unique(array_merge($always, $ranked))), 0, max(1, $limit));
+    // Merge in priority order: global first, then always_include, then ranked.
+    $final = array_slice(
+      array_values(array_unique(array_merge($globalIds, $always, $ranked))),
+      0,
+      max(1, $limit)
+    );
 
-    // Render regular context text (empty if none).
-    $maxTokens = $maxOverride ?? (int) ($this->configFactory->get('ai_context.settings')->get('max_tokens') ?? 1200);
+    // Render context text.
+    $maxTokens = (int) ($settings->get('max_tokens') ?? 1200);
     $text = !empty($final) ? $this->renderer->render($final, $maxTokens) : '';
 
-    // Prepend global context if not empty.
-    if ($hasGlobalContext) {
-      $final[] = 'ai_context__global_context';
-      $text = $globalText . ($text ? "\n" . $text : '');
-    }
     return ['ids' => $final, 'text' => $text];
   }
 

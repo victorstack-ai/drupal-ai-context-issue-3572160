@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Form;
 
 use Drupal\ai_context\Entity\AiContextItemType;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
@@ -42,6 +43,13 @@ final class AiContextItemForm extends ContentEntityForm {
   protected $currentUser;
 
   /**
+   * The config factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected $configFactory;
+
+  /**
    * Constructs an AiContextItemForm object.
    *
    * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
@@ -56,12 +64,15 @@ final class AiContextItemForm extends ContentEntityForm {
    *   The date formatter service.
    * @param \Drupal\Core\Session\AccountInterface $current_user
    *   The current user.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
    */
-  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EntityTypeManagerInterface $entity_type_manager, DateFormatterInterface $date_formatter, AccountInterface $current_user) {
+  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EntityTypeManagerInterface $entity_type_manager, DateFormatterInterface $date_formatter, AccountInterface $current_user, ConfigFactoryInterface $config_factory) {
     parent::__construct($entity_repository, $entity_type_bundle_info, $time);
     $this->entityTypeManager = $entity_type_manager;
     $this->dateFormatter = $date_formatter;
     $this->currentUser = $current_user;
+    $this->configFactory = $config_factory;
   }
 
   /**
@@ -74,7 +85,8 @@ final class AiContextItemForm extends ContentEntityForm {
       $container->get('datetime.time'),
       $container->get('entity_type.manager'),
       $container->get('date.formatter'),
-      $container->get('current_user')
+      $container->get('current_user'),
+      $container->get('config.factory')
     );
   }
 
@@ -276,7 +288,79 @@ final class AiContextItemForm extends ContentEntityForm {
       $form['#gin_content_form'] = TRUE;
     }
 
+    // Add warning about global limit if approaching/at limit.
+    $maxGlobalItems = (int) ($this->configFactory->get('ai_context.settings')->get('max_global_items') ?? 3);
+    $currentGlobalCount = $this->countGlobalItems();
+    $entityIsGlobal = !$entity->isNew() && $entity->isGlobal();
+
+    // Show warnings based on current count.
+    if ($currentGlobalCount >= $maxGlobalItems) {
+      if ($entityIsGlobal) {
+        // This item is already global and we're at/over the limit.
+        $form['is_global']['widget']['value']['#description'] = $this->t('⚠️ Global item limit reached (%count/%max).', [
+          '%count' => $currentGlobalCount,
+          '%max' => $maxGlobalItems,
+        ]);
+      }
+      else {
+        // This item is not global but limit is reached.
+        $form['is_global']['widget']['value']['#description'] = $this->t('⚠️ Global item limit reached (%count/%max). Marking this item as global will exceed the limit, and only the first %max global items will be included.', [
+          '%count' => $currentGlobalCount,
+          '%max' => $maxGlobalItems,
+        ]);
+      }
+    }
+    elseif ($currentGlobalCount >= $maxGlobalItems - 1) {
+      $form['is_global']['widget']['value']['#description'] = $this->t('Global item limit almost reached (%count/%max).', [
+        '%count' => $currentGlobalCount,
+        '%max' => $maxGlobalItems,
+      ]);
+    }
+
     return $form;
+  }
+
+  /**
+   * Counts the current number of global context items.
+   *
+   * @return int
+   *   The count of published global context items.
+   */
+  protected function countGlobalItems(): int {
+    $query = $this->entityTypeManager->getStorage('ai_context_item')->getQuery()
+      ->accessCheck(TRUE)
+      ->condition('status', 1)
+      ->condition('is_global', 1);
+    return (int) $query->count()->execute();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
+    parent::validateForm($form, $form_state);
+
+    // Check if marking as global would exceed the limit.
+    $isGlobal = $form_state->getValue(['is_global', 'value']);
+    if (!$isGlobal) {
+      return;
+    }
+
+    $maxGlobalItems = (int) ($this->configFactory->get('ai_context.settings')->get('max_global_items') ?? 3);
+    $currentGlobalCount = $this->countGlobalItems();
+
+    /** @var \Drupal\ai_context\Entity\AiContextItem $entity */
+    $entity = $this->entity;
+    $entityIsGlobal = !$entity->isNew() && $entity->isGlobal();
+
+    // Adjust count if current entity is already global.
+    $effectiveCount = $entityIsGlobal ? $currentGlobalCount - 1 : $currentGlobalCount;
+
+    if ($effectiveCount >= $maxGlobalItems) {
+      $this->messenger()->addWarning($this->t('The global context limit (%max items) has been reached. Only the first %max global items will be included in context selection.', [
+        '%max' => $maxGlobalItems,
+      ]));
+    }
   }
 
   /**

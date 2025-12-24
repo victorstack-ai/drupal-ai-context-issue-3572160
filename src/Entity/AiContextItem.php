@@ -233,6 +233,21 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
 
+    $fields['is_global'] = BaseFieldDefinition::create('boolean')
+      ->setLabel(t('Global context'))
+      ->setDescription(t('Always include this context regardless of other matching criteria. Use sparingly.'))
+      ->setDefaultValue(FALSE)
+      ->setRevisionable(TRUE)
+      ->setDisplayOptions('form', [
+        'type' => 'boolean_checkbox',
+        'weight' => -5,
+        'settings' => [
+          'display_label' => TRUE,
+        ],
+      ])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
     // Configure the status field from EntityPublishedTrait.
     $status_key = $entity_type->getKey('status');
     if (isset($fields[$status_key])) {
@@ -293,6 +308,16 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
       }
     }
     return $tags;
+  }
+
+  /**
+   * Checks if this context item is global.
+   *
+   * @return bool
+   *   TRUE if this is a global context item.
+   */
+  public function isGlobal(): bool {
+    return (bool) $this->get('is_global')->value;
   }
 
 }

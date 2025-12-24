@@ -83,6 +83,15 @@ final class AiContextAgentsForm extends ConfigFormBase {
       '#markup' => '<p>' . $this->t('Configure AI context items for each agent to provide additional information to agents at runtime.') . '</p>',
     ];
 
+    // Count published global context items (applies to all agents).
+    $globalCount = (int) $this->entityTypeManager->getStorage('ai_context_item')
+      ->getQuery()
+      ->accessCheck(TRUE)
+      ->condition('status', 1)
+      ->condition('is_global', 1)
+      ->count()
+      ->execute();
+
     $header = [
       $this->t('Agent'),
       $this->t('Context Summary'),
@@ -100,13 +109,16 @@ final class AiContextAgentsForm extends ConfigFormBase {
       $assigned_count = count($assigned_context_items);
       $always_count = count($always_include);
 
-      // Build context summary.
+      // Build context summary - global first, then always included, then relevant.
       $summary_parts = [];
-      if ($assigned_count > 0) {
-        $summary_parts[] = $this->t('@count include when relevant', ['@count' => $assigned_count]);
+      if ($globalCount > 0) {
+        $summary_parts[] = $this->t('@count global', ['@count' => $globalCount]);
       }
       if ($always_count > 0) {
         $summary_parts[] = $this->t('@count always included', ['@count' => $always_count]);
+      }
+      if ($assigned_count > 0) {
+        $summary_parts[] = $this->t('@count include when relevant', ['@count' => $assigned_count]);
       }
 
       $summary = !empty($summary_parts) ? implode('<br>', $summary_parts) : $this->t('No context items assigned');

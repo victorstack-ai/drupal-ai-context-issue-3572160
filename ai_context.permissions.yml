@@ -10,10 +10,6 @@ view any unpublished ai context item:
   title: 'View any unpublished AI Context Item'
   description: 'View unpublished AI Context Items regardless of author.'
   restrict access: true
-create ai global context:
-  title: 'Administer AI Global Context'
-  description: 'Edit the site-wide AI context.'
-  restrict access: true
 create ai context item:
   title: 'Create AI Context Item'
   description: 'Create new AI Context Item entities.'

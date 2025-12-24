@@ -167,8 +167,9 @@ function ai_context_form_ai_context_item_type_edit_form_alter(array &$form, Form
  */
 function _ai_context_customize_scheduler_type_form(array $form, FormStateInterface $form_state): array {
   if (isset($form['scheduler'])) {
-    // Rename "Scheduler" to "Scheduling".
+    // Rename "Scheduler" to "Scheduling" and default to open.
     $form['scheduler']['#title'] = t('Scheduling');
+    $form['scheduler']['#open'] = TRUE;
     // Clean up labels to remove "default" references.
     _ai_context_clean_scheduler_labels($form['scheduler']);
   }

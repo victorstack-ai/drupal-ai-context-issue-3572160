@@ -75,12 +75,22 @@ final class AiContextSettingsForm extends ConfigFormBase {
       '#default_value' => $config->get('strategy') ?? 'keyword',
     ];
 
+    $form['max_global_items'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Max global context items'),
+      '#default_value' => $config->get('max_global_items') ?? 3,
+      '#min' => 0,
+      '#max' => 10,
+      '#description' => $this->t('Maximum number of global context items. Global items are always included and count toward the max context items limit.'),
+    ];
+
     $form['max_context_items'] = [
       '#type' => 'number',
       '#title' => $this->t('Max context items to inject'),
-      '#default_value' => $config->get('max_context_items') ?? 3,
+      '#default_value' => $config->get('max_context_items') ?? 5,
       '#min' => 1,
       '#max' => 10,
+      '#description' => $this->t('Maximum number of context items to include in agent prompts.'),
     ];
 
     $form['max_tokens'] = [
@@ -140,6 +150,7 @@ final class AiContextSettingsForm extends ConfigFormBase {
     $this->configFactory->getEditable('ai_context.settings')
       ->set('strategy', $strategy)
       ->set('max_context_items', (int) $form_state->getValue('max_context_items'))
+      ->set('max_global_items', (int) $form_state->getValue('max_global_items'))
       ->set('max_tokens', (int) $form_state->getValue('max_tokens'))
       ->set('provider_id', $provider_id)
       ->set('model_id', $model_id)

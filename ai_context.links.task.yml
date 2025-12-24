@@ -1,19 +1,13 @@
-ai_context.global_tab:
-  route_name: ai_context.global
-  base_route: ai_context.global
-  title: 'Global Context'
-  weight: 0
-
 ai_context.collection_tab:
   route_name: entity.ai_context_item.collection
-  base_route: ai_context.global
+  base_route: entity.ai_context_item.collection
   title: 'Context Items'
-  weight: 10
+  weight: 0
 
 # Settings tab - top level
 ai_context.settings_tab:
   route_name: ai_context.settings.general
-  base_route: ai_context.global
+  base_route: entity.ai_context_item.collection
   title: 'Settings'
   weight: 20
 
