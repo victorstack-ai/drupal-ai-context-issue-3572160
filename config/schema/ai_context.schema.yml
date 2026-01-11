@@ -43,6 +43,9 @@ ai_context.settings:
     model_id:
       type: string
       label: 'Model ID (LLM strategy)'
+    show_overview_page:
+      type: boolean
+      label: 'Show overview page'
 
 ai_context.agent_pools:
   type: config_object

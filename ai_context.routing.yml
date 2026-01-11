@@ -1,16 +1,25 @@
-# @todo This is a temporary redirect until something else lives here.
+# Redirects to /admin/ai/context.
 ai_context.redirect:
   path: '/admin/ai'
   defaults:
-    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToContextItems'
+    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToContext'
   requirements:
     _permission: 'view ai context items+create ai context item+administer ai context'
 
-# @todo This is a temporary redirect until something else lives here.
-ai_context.overview:
+# Redirects to the default page (overview or context items based on settings).
+ai_context.context_redirect:
   path: '/admin/ai/context'
   defaults:
-    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToContextItems'
+    _controller: '\Drupal\ai_context\Controller\AiContextRedirectController::redirectToDefault'
+  requirements:
+    _permission: 'view ai context items+create ai context item+administer ai context'
+
+# Overview page for AI Context.
+ai_context.overview:
+  path: '/admin/ai/context/overview'
+  defaults:
+    _controller: '\Drupal\ai_context\Controller\AiContextOverviewController::overview'
+    _title: 'Context Overview'
   requirements:
     _permission: 'view ai context items+create ai context item+administer ai context'
 

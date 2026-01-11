@@ -1,13 +1,20 @@
+# Overview tab - shown when overview page is enabled.
+ai_context.overview_tab:
+  route_name: ai_context.overview
+  base_route: ai_context.overview
+  title: 'Overview'
+  weight: -10
+
 ai_context.collection_tab:
   route_name: entity.ai_context_item.collection
-  base_route: entity.ai_context_item.collection
+  base_route: ai_context.overview
   title: 'Context Items'
   weight: 0
 
 # Settings tab - top level
 ai_context.settings_tab:
   route_name: ai_context.settings.general
-  base_route: entity.ai_context_item.collection
+  base_route: ai_context.overview
   title: 'Settings'
   weight: 20
 

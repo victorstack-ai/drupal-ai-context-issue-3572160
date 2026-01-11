@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Form;
 
 use Drupal\ai\AiProviderPluginManager;
+use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Routing\RouteBuilderInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -25,11 +27,17 @@ final class AiContextSettingsForm extends ConfigFormBase {
    *   The typed config manager.
    * @param \Drupal\ai\AiProviderPluginManager $aiProvider
    *   The AI provider plugin manager.
+   * @param \Drupal\Core\Routing\RouteBuilderInterface $routeBuilder
+   *   The route builder.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $menuCache
+   *   The menu cache backend.
    */
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typedConfigManager,
     protected AiProviderPluginManager $aiProvider,
+    protected RouteBuilderInterface $routeBuilder,
+    protected CacheBackendInterface $menuCache,
   ) {
     parent::__construct($config_factory, $typedConfigManager);
   }
@@ -42,6 +50,8 @@ final class AiContextSettingsForm extends ConfigFormBase {
       $container->get('config.factory'),
       $container->get('config.typed'),
       $container->get('ai.provider'),
+      $container->get('router.builder'),
+      $container->get('cache.menu'),
     );
   }
 
@@ -64,6 +74,13 @@ final class AiContextSettingsForm extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('ai_context.settings');
+
+    $form['show_overview_page'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Show overview page'),
+      '#default_value' => $config->get('show_overview_page') ?? TRUE,
+      '#description' => $this->t('When enabled, the overview page is the default.'),
+    ];
 
     $form['strategy'] = [
       '#type' => 'select',
@@ -133,6 +150,10 @@ final class AiContextSettingsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
+    $config = $this->configFactory->getEditable('ai_context.settings');
+    $old_show_overview = (bool) $config->get('show_overview_page');
+    $new_show_overview = (bool) $form_state->getValue('show_overview_page');
+
     $strategy = (string) $form_state->getValue('strategy');
     $provider_id = '';
     $model_id = '';
@@ -147,7 +168,8 @@ final class AiContextSettingsForm extends ConfigFormBase {
       }
     }
 
-    $this->configFactory->getEditable('ai_context.settings')
+    $config
+      ->set('show_overview_page', $new_show_overview)
       ->set('strategy', $strategy)
       ->set('max_context_items', (int) $form_state->getValue('max_context_items'))
       ->set('max_global_items', (int) $form_state->getValue('max_global_items'))
@@ -155,6 +177,12 @@ final class AiContextSettingsForm extends ConfigFormBase {
       ->set('provider_id', $provider_id)
       ->set('model_id', $model_id)
       ->save();
+
+    // Clear local tasks cache when overview setting changes.
+    if ($old_show_overview !== $new_show_overview) {
+      $this->menuCache->invalidateAll();
+      $this->routeBuilder->rebuild();
+    }
 
     parent::submitForm($form, $form_state);
   }

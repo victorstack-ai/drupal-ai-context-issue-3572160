@@ -1,0 +1,42 @@
+{#
+/**
+ * @file
+ * Template for the AI Context overview page.
+ *
+ * Available variables:
+ * - None currently. Add variables to the theme hook as needed.
+ */
+#}
+<div class="ai-context-overview">
+  <div class="ai-context-overview__welcome">
+    <h2>{{ 'Welcome to Context Control Center (CCC)'|t }}</h2>
+    <p>{{ 'Context is essential when working with AI. CCC provides flexible ways to add relevant context to your AI agents.'|t }}</p>
+  </div>
+
+  <div class="ai-context-overview__sections">
+    <div class="ai-context-overview__section">
+      <h3>{{ 'Getting Started'|t }}</h3>
+      <p>{{ 'Placeholder content for getting started information.'|t }}</p>
+    </div>
+
+    <div class="ai-context-overview__section">
+      <h3>{{ 'Quick Links'|t }}</h3>
+      <ul>
+        <li><a href="{{ path('entity.ai_context_item.collection') }}">{{ 'View Context Items'|t }}</a></li>
+        <li><a href="{{ path('entity.ai_context_item.add_form') }}">{{ 'Add Context Item'|t }}</a></li>
+        <li><a href="{{ path('ai_context.settings.general') }}">{{ 'General Settings'|t }}</a></li>
+        <li><a href="{{ path('ai_context.context_agents') }}">{{ 'Agent Settings'|t }}</a></li>
+      </ul>
+    </div>
+
+    <div class="ai-context-overview__section">
+      <h3>{{ 'Documentation'|t }}</h3>
+      <ul>
+        <li><a href="https://www.drupal.org/project/ai_context">{{ 'Module project page'|t }}</a></li>
+        <li><a href="https://www.drupal.org/project/ai_context#getting-support">{{ 'How to get support'|t }}</a></li>
+        <li><a href="https://www.drupal.org/project/issues/ai_context?categories=All">{{ 'View open issues'|t }}</a></li>
+        <li><a href="https://git.drupalcode.org/project/ai_context">{{ 'View source code'|t }}</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
