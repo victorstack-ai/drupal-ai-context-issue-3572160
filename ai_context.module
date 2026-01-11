@@ -15,7 +15,10 @@ use Drupal\Core\Render\Element;
 function ai_context_theme(): array {
   return [
     'ai_context_overview' => [
-      'variables' => [],
+      'variables' => [
+        'has_context_items' => FALSE,
+        'has_configured_agents' => FALSE,
+      ],
       'template' => 'ai-context-overview',
     ],
   ];
