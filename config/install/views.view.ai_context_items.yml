@@ -866,7 +866,7 @@ display:
           admin_label: ''
           plugin_id: text_custom
           empty: true
-          content: 'No AI Context Items available.'
+          content: 'No AI Context Items available [<a href="/admin/ai/context/items/add">Add Context Item</a>]'
           tokenize: false
       sorts:
         changed:
@@ -1199,7 +1199,18 @@ display:
           replica: false
           query_tags: {  }
       relationships: {  }
-      header: {  }
+      header:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: text_custom
+          empty: true
+          content: 'Context Items provide additional context and instructions to AI agents. Global items are included in every agent prompt, while non-global items can be targeted to specific agents.'
+          tokenize: false
       footer: {  }
       display_extenders: {  }
     cache_metadata:
