@@ -43,6 +43,12 @@ ai_context.settings:
     model_id:
       type: string
       label: 'Model ID (LLM strategy)'
+    target_entity_types:
+      type: sequence
+      label: 'Allowed entity types for targeting'
+      sequence:
+        type: string
+        label: 'Entity type ID'
 
 ai_context.agent_pools:
   type: config_object

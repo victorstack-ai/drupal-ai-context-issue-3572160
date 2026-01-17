@@ -4,3 +4,8 @@ max_global_items: 3
 max_tokens: 1200
 provider_id: ''
 model_id: ''
+target_entity_types:
+  - node
+  - taxonomy_term
+  - canvas_page
+  - media

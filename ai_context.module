@@ -69,6 +69,10 @@ function ai_context_form_alter(array &$form, FormStateInterface $form_state, str
         $form['revision_information']['revision_log_message']['#weight'] = 25;
       }
     }
+
+    // Hide target_entities field if no entity types are allowed.
+    // Use #after_build to ensure field is fully built before hiding.
+    $form['#after_build'][] = '_ai_context_hide_target_entities_if_empty';
   }
 
   $form_object = $form_state->getFormObject();
@@ -218,6 +222,69 @@ function _ai_context_clean_scheduler_labels(array &$element): void {
 }
 
 /**
+ * After-build callback to hide target_entities field when no types allowed.
+ */
+function _ai_context_hide_target_entities_if_empty(array $form, FormStateInterface $form_state): array {
+  $resolver = \Drupal::service('ai_context.entity_target_resolver');
+  if (empty($resolver->getAllowedEntityTypes()) && isset($form['entity_target'])) {
+    $form['entity_target']['#access'] = FALSE;
+  }
+  return $form;
+}
+
+/**
+ * Implements hook_field_widget_single_element_form_alter().
+ *
+ * Restricts dynamic entity reference widget to only show allowed entity types.
+ */
+function ai_context_field_widget_single_element_form_alter(array &$element, FormStateInterface $form_state, array $context): void {
+  // Only alter the target_entities field on ai_context_item entities.
+  $field_definition = $context['items']->getFieldDefinition();
+  if ($field_definition->getName() !== 'target_entities' || $field_definition->getTargetEntityTypeId() !== 'ai_context_item') {
+    return;
+  }
+
+  // Get allowed entity types from the resolver service.
+  $resolver = \Drupal::service('ai_context.entity_target_resolver');
+  $allowed_types = $resolver->getAllowedEntityTypes();
+
+  // If no allowed types or no options, nothing to filter.
+  if (empty($allowed_types) || !isset($element['target_type']['#options'])) {
+    return;
+  }
+
+  // Filter the target_type select options to only include allowed types.
+  $element['target_type']['#options'] = array_intersect_key(
+    $element['target_type']['#options'],
+    array_flip($allowed_types)
+  );
+
+  // Sort options alphabetically by label.
+  asort($element['target_type']['#options']);
+
+  // Get the current default value.
+  $current_default = $element['target_type']['#default_value'] ?? NULL;
+
+  // If current default is not in allowed types, update to first allowed type.
+  if (!$current_default || !in_array($current_default, $allowed_types, TRUE)) {
+    $first_allowed = array_key_first($element['target_type']['#options']);
+    $element['target_type']['#default_value'] = $first_allowed;
+
+    // Also update the autocomplete's target type to match.
+    if (isset($element['target_id']['#target_type'])) {
+      $element['target_id']['#target_type'] = $first_allowed;
+
+      // Update selection handler and settings for the new target type.
+      $field_settings = $field_definition->getSettings();
+      if (isset($field_settings[$first_allowed])) {
+        $element['target_id']['#selection_handler'] = $field_settings[$first_allowed]['handler'];
+        $element['target_id']['#selection_settings'] = $field_settings[$first_allowed]['handler_settings'] ?? [];
+      }
+    }
+  }
+}
+
+/**
  * Implements hook_page_attachments_alter().
  */
 function ai_context_page_attachments_alter(array &$attachments): void {
@@ -247,6 +314,15 @@ function ai_context_views_data_alter(array &$data): void {
         'id' => 'ai_context_scheduled_status',
       ],
     ];
+
+    // Add combined target filter (global + entity types).
+    $data['ai_context_item']['target_filter'] = [
+      'title' => t('Target'),
+      'help' => t('Filter by global status or target entity type.'),
+      'filter' => [
+        'id' => 'ai_context_target_filter',
+      ],
+    ];
   }
 }
 
@@ -267,6 +343,44 @@ function ai_context_preprocess_views_view_field(array &$variables): void {
   $row = $variables['row'];
   $entity = $row->_entity ?? NULL;
   if (!$entity) {
+    return;
+  }
+
+  // Handle target_entities field - show "Global" or entity type: label.
+  if ($field->field === 'target_entities') {
+    $is_global = $entity->hasField('is_global') && $entity->get('is_global')->value;
+    if ($is_global) {
+      $variables['output'] = t('Global');
+      return;
+    }
+
+    // Build output showing entity type and label for each target.
+    if ($entity->hasField('target_entities') && !$entity->get('target_entities')->isEmpty()) {
+      $items = [];
+      $entity_type_manager = \Drupal::entityTypeManager();
+      foreach ($entity->get('target_entities') as $item) {
+        $target_type = $item->target_type;
+        $target_id = $item->target_id;
+        $target_entity = $item->entity;
+
+        // Get entity type label.
+        $type_definition = $entity_type_manager->getDefinition($target_type, FALSE);
+        $type_label = $type_definition ? $type_definition->getLabel() : $target_type;
+
+        if ($target_entity) {
+          // Build linked label with entity type prefix.
+          $url = $target_entity->toUrl()->toString();
+          $items[] = $type_label . ': <a href="' . $url . '">' . htmlspecialchars($target_entity->label()) . '</a>';
+        }
+        else {
+          // Entity doesn't exist anymore.
+          $items[] = $type_label . ': ' . $target_id . ' ' . t('(missing)');
+        }
+      }
+      if (!empty($items)) {
+        $variables['output'] = \Drupal\Core\Render\Markup::create(implode(', ', $items));
+      }
+    }
     return;
   }
 

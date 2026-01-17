@@ -19,6 +19,14 @@ services:
       - '@entity_type.manager'
       - '@ai.text_chunker'
 
+  ai_context.entity_target_resolver:
+    class: Drupal\ai_context\Service\AiContextEntityTargetResolver
+    arguments:
+      - '@current_route_match'
+      - '@request_stack'
+      - '@config.factory'
+      - '@entity_type.manager'
+
   ai_context.selector:
     class: Drupal\ai_context\Service\AiContextSelector
     arguments:
@@ -26,6 +34,7 @@ services:
       - '@entity_type.manager'
       - '@ai_context.router'
       - '@ai_context.renderer'
+      - '@ai_context.entity_target_resolver'
 
   ai_context.system_prompt_subscriber:
     class: Drupal\ai_context\EventSubscriber\SystemPromptSubscriber

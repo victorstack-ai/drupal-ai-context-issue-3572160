@@ -53,7 +53,6 @@ final class AiContextRenderer {
         continue;
       }
       $e = $entities[$id];
-      $title = (string) $e->label();
       $tag_ids = $e->getTagIds();
       $tags = implode(', ', $tag_ids);
       $content = trim($e->getContent());
@@ -61,7 +60,7 @@ final class AiContextRenderer {
       $this->textChunker->setModel('gpt-3.5-turbo');
       $snippets = $this->textChunker->chunkText($content, $maxTokens, 0);
       $snippet = $snippets[0] ?? '';
-      $block = "- ID: $id\n  Title: $title\n  Tags: $tags\n  Guidance:\n" . $this->indent($snippet, 4);
+      $block = "- ID: $id\n  Tags: $tags\n  Guidance:\n" . $this->indent($snippet, 4);
       $tokens = (int) (mb_strlen($block) / 4.0);
       if ($acc + $tokens > $maxTokens) {
         break;

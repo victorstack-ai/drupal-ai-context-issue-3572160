@@ -9,6 +9,7 @@ dependencies:
   - drupal:content_moderation
   - drupal:taxonomy
   - drupal:views
+  - dynamic_entity_reference:dynamic_entity_reference
   - eca:eca_content
   - eca:eca_misc
   - eca:eca_render
