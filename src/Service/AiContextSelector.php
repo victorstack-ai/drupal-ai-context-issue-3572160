@@ -23,21 +23,25 @@ final class AiContextSelector {
    *   The AI context router.
    * @param \Drupal\ai_context\Service\AiContextRenderer $renderer
    *   The AI context renderer.
+   * @param \Drupal\ai_context\Service\AiContextEntityTargetResolver $entityTargetResolver
+   *   The entity target resolver.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly AiContextRouter $router,
     private readonly AiContextRenderer $renderer,
+    private readonly AiContextEntityTargetResolver $entityTargetResolver,
   ) {}
 
   /**
    * Selects context IDs and renders a compact block.
    *
    * Selection priority order:
-   * 1. Global context items (is_global=TRUE)
-   * 2. Agent's always_include items
-   * 3. Ranked items from agent's pool
+   * 1. Filter by entity target (hard constraint)
+   * 2. Global context items (is_global=TRUE)
+   * 3. Agent's always_include items
+   * 4. Ranked items from agent's pool
    *
    * @param string $task
    *   The task description / user prompt.
@@ -47,13 +51,22 @@ final class AiContextSelector {
    *   The always include parameters.
    * @param int|null $maxOverride
    *   The maximum override.
+   * @param array|null $currentEntity
+   *   Optional entity for target matching. If not provided,
+   *   will be auto-detected from route/request.
+   *   Format: ['entity_type' => 'node', 'entity_id' => 123]
    *
    * @return array{ids: string[], text: string}
    *   The selected context IDs and text.
    */
-  public function select(string $task, string $agentId = '', array $alwaysParam = [], ?int $maxOverride = NULL): array {
+  public function select(string $task, string $agentId = '', array $alwaysParam = [], ?int $maxOverride = NULL, ?array $currentEntity = NULL): array {
     $settings = $this->configFactory->get('ai_context.settings');
     $maxGlobalItems = (int) ($settings->get('max_global_items') ?? 3);
+
+    // Resolve current entity for target matching.
+    $currentEntity = $currentEntity ?? $this->entityTargetResolver->getCurrentEntity();
+    $currentEntityType = $currentEntity['entity_type'] ?? NULL;
+    $currentEntityId = $currentEntity['entity_id'] ?? NULL;
 
     // Load all published context items and separate global from regular.
     $storage = $this->entityTypeManager->getStorage('ai_context_item');
@@ -63,12 +76,29 @@ final class AiContextSelector {
     $allIds = $query->execute();
     $allItems = $storage->loadMultiple($allIds);
 
-    // Separate global items (respect max_global_items limit).
-    $globalIds = [];
-    $regularItems = [];
+    // Filter by entity target FIRST (hard constraint).
+    // Items that don't match the current entity target are excluded.
+    $targetMatchedItems = [];
     foreach ($allItems as $id => $item) {
+      if ($item->matchesTargetEntity($currentEntityType, $currentEntityId)) {
+        $targetMatchedItems[$id] = $item;
+      }
+    }
+
+    // Separate into categories:
+    // 1. Global items (is_global=TRUE) - auto-included up to max_global_items
+    // 2. Entity-targeted items (has targets matching current entity) - auto-included
+    // 3. Regular items - need to be in agent pool to be selected
+    $globalIds = [];
+    $entityTargetedIds = [];
+    $regularItems = [];
+    foreach ($targetMatchedItems as $id => $item) {
       if ($item->isGlobal() && count($globalIds) < $maxGlobalItems) {
         $globalIds[] = (string) $id;
+      }
+      elseif ($item->hasTargetEntities()) {
+        // Item has targets and matched current entity - auto-include
+        $entityTargetedIds[] = (string) $id;
       }
       else {
         $regularItems[$id] = $item;
@@ -92,21 +122,23 @@ final class AiContextSelector {
     // Merge always_include from config and tool param.
     $always = array_values(array_unique(array_merge($alwaysCfg, $alwaysParam)));
 
-    // Filter out unpublished and already-global items from always include list.
+    // Filter always_include: must be published, match entity target, and not already global.
     if (!empty($always)) {
       $alwaysEntities = $storage->loadMultiple($always);
-      $always = array_keys(array_filter($alwaysEntities, function ($entity) use ($globalIds) {
-        return $entity->isPublished() && !in_array((string) $entity->id(), $globalIds, TRUE);
+      $always = array_keys(array_filter($alwaysEntities, function ($entity) use ($globalIds, $currentEntityType, $currentEntityId) {
+        return $entity->isPublished()
+          && !in_array((string) $entity->id(), $globalIds, TRUE)
+          && $entity->matchesTargetEntity($currentEntityType, $currentEntityId);
       }));
     }
 
     // If nothing is defined at all, return none.
-    if (empty($globalIds) && empty($poolIds) && empty($always)) {
+    if (empty($globalIds) && empty($entityTargetedIds) && empty($poolIds) && empty($always)) {
       return ['ids' => [], 'text' => ''];
     }
 
-    // Exclude always and global from pool to maximize variety.
-    $excludeFromPool = array_merge($always, $globalIds);
+    // Exclude always, global, and entity-targeted from pool to maximize variety.
+    $excludeFromPool = array_merge($always, $globalIds, $entityTargetedIds);
     $poolForSelection = array_values(array_diff($poolIds, $excludeFromPool));
     $ranked = [];
     if (!empty($poolForSelection)) {
@@ -117,9 +149,9 @@ final class AiContextSelector {
       ? $maxOverride
       : (int) ($settings->get('max_context_items') ?? 3);
 
-    // Merge in priority order: global first, then always_include, then ranked.
+    // Merge in priority order: global first, then entity-targeted, then always_include, then ranked.
     $final = array_slice(
-      array_values(array_unique(array_merge($globalIds, $always, $ranked))),
+      array_values(array_unique(array_merge($globalIds, $entityTargetedIds, $always, $ranked))),
       0,
       max(1, $limit)
     );

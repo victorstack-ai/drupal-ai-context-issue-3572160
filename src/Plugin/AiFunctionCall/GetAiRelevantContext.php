@@ -48,6 +48,18 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
       description: new TranslatableMarkup('Optional list of ai_context_item IDs to always include first.'),
       required: FALSE,
     ),
+    'entity_type' => new ContextDefinition(
+      data_type: 'string',
+      label: new TranslatableMarkup('Entity type'),
+      description: new TranslatableMarkup('The entity type for target matching (e.g., node, canvas_page). If provided with entity_id, only context items targeting this entity will be included.'),
+      required: FALSE,
+    ),
+    'entity_id' => new ContextDefinition(
+      data_type: 'any',
+      label: new TranslatableMarkup('Entity ID'),
+      description: new TranslatableMarkup('The entity ID for target matching. Used together with entity_type.'),
+      required: FALSE,
+    ),
   ],
 )]
 final class GetAiRelevantContext extends FunctionCallBase implements ExecutableFunctionCallInterface, ContainerFactoryPluginInterface {
@@ -79,7 +91,18 @@ final class GetAiRelevantContext extends FunctionCallBase implements ExecutableF
     $max_override = is_numeric($max_override) ? (int) $max_override : NULL;
     $always_param = (array) ($this->getContextValue('always_include') ?? []);
 
-    $result = $this->selector->select($task, $agent_id, $always_param, $max_override);
+    // Build entity context for target matching if provided.
+    $entityContext = NULL;
+    $entityType = $this->getContextValue('entity_type');
+    $entityId = $this->getContextValue('entity_id');
+    if (!empty($entityType) && !empty($entityId)) {
+      $entityContext = [
+        'entity_type' => (string) $entityType,
+        'entity_id' => $entityId,
+      ];
+    }
+
+    $result = $this->selector->select($task, $agent_id, $always_param, $max_override, $entityContext);
     if (empty($result['ids'])) {
       $this->setOutput('No relevant AI context items found.');
       return;

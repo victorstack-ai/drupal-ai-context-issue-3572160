@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\ai_context\Form;
 
 use Drupal\ai_context\Entity\AiContextItemType;
+use Drupal\ai_context\Service\AiContextEntityTargetResolver;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Entity\EntityRepositoryInterface;
@@ -50,6 +51,13 @@ final class AiContextItemForm extends ContentEntityForm {
   protected $configFactory;
 
   /**
+   * The entity target resolver.
+   *
+   * @var \Drupal\ai_context\Service\AiContextEntityTargetResolver
+   */
+  protected $entityTargetResolver;
+
+  /**
    * Constructs an AiContextItemForm object.
    *
    * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
@@ -66,13 +74,16 @@ final class AiContextItemForm extends ContentEntityForm {
    *   The current user.
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The config factory.
+   * @param \Drupal\ai_context\Service\AiContextEntityTargetResolver $entity_target_resolver
+   *   The entity target resolver.
    */
-  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EntityTypeManagerInterface $entity_type_manager, DateFormatterInterface $date_formatter, AccountInterface $current_user, ConfigFactoryInterface $config_factory) {
+  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EntityTypeManagerInterface $entity_type_manager, DateFormatterInterface $date_formatter, AccountInterface $current_user, ConfigFactoryInterface $config_factory, AiContextEntityTargetResolver $entity_target_resolver) {
     parent::__construct($entity_repository, $entity_type_bundle_info, $time);
     $this->entityTypeManager = $entity_type_manager;
     $this->dateFormatter = $date_formatter;
     $this->currentUser = $current_user;
     $this->configFactory = $config_factory;
+    $this->entityTargetResolver = $entity_target_resolver;
   }
 
   /**
@@ -86,7 +97,8 @@ final class AiContextItemForm extends ContentEntityForm {
       $container->get('entity_type.manager'),
       $container->get('date.formatter'),
       $container->get('current_user'),
-      $container->get('config.factory')
+      $container->get('config.factory'),
+      $container->get('ai_context.entity_target_resolver')
     );
   }
 
@@ -235,6 +247,28 @@ final class AiContextItemForm extends ContentEntityForm {
     $form['tags']['widget']['#title'] = $this->t('Tags');
     $form['tags']['widget']['#description'] = $this->t('Taxonomy tags from the AI Context Tags vocabulary.');
     $form['tags']['widget']['#required'] = TRUE;
+
+    // Entity targeting section.
+    // Hidden when "Global context" is checked since global items apply everywhere.
+    $form['entity_target'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Target Entities'),
+      '#open' => !$entity->get('target_entities')->isEmpty(),
+      '#weight' => 15,
+      '#description' => $this->t('When set, this context only applies when working with the selected entities. Leave empty for no restriction.'),
+      '#states' => [
+        'visible' => [
+          ':input[name="is_global[value]"]' => ['checked' => FALSE],
+        ],
+      ],
+    ];
+
+    // Move the target_entities field into the entity target section.
+    // Note: The allowed entity types are filtered via hook_field_widget_single_element_form_alter()
+    // in ai_context.module because the widget is already built at this point.
+    if (isset($form['target_entities'])) {
+      $form['target_entities']['#group'] = 'entity_target';
+    }
 
     // Get publishing defaults from bundle entity (like nodes do).
     $type = $this->getBundleEntity();

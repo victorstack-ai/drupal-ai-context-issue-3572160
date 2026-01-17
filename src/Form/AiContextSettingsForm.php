@@ -6,8 +6,10 @@ namespace Drupal\ai_context\Form;
 
 use Drupal\ai\AiProviderPluginManager;
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\ai_context\Service\AiContextEntityTargetResolver;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteBuilderInterface;
@@ -31,6 +33,10 @@ final class AiContextSettingsForm extends ConfigFormBase {
    *   The route builder.
    * @param \Drupal\Core\Cache\CacheBackendInterface $menuCache
    *   The menu cache backend.
+   * @param \Drupal\ai_context\Service\AiContextEntityTargetResolver $entityTargetResolver
+   *   The entity target resolver.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
    */
   public function __construct(
     ConfigFactoryInterface $config_factory,
@@ -38,6 +44,8 @@ final class AiContextSettingsForm extends ConfigFormBase {
     protected AiProviderPluginManager $aiProvider,
     protected RouteBuilderInterface $routeBuilder,
     protected CacheBackendInterface $menuCache,
+    protected AiContextEntityTargetResolver $entityTargetResolver,
+    protected EntityTypeManagerInterface $entityTypeManager,
   ) {
     parent::__construct($config_factory, $typedConfigManager);
   }
@@ -52,6 +60,8 @@ final class AiContextSettingsForm extends ConfigFormBase {
       $container->get('ai.provider'),
       $container->get('router.builder'),
       $container->get('cache.menu'),
+      $container->get('ai_context.entity_target_resolver'),
+      $container->get('entity_type.manager'),
     );
   }
 
@@ -143,7 +153,67 @@ final class AiContextSettingsForm extends ConfigFormBase {
       '#description' => $this->t('Lists configured providers and their models for the chat_with_tools operation.'),
     ];
 
+    // Entity targeting configuration.
+    $form['entity_targeting'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Entity Targeting'),
+      '#open' => TRUE,
+    ];
+
+    $form['entity_targeting']['target_entity_types'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Allowed entity types for targeting'),
+      '#description' => $this->t('Select which entity types can be used to target context items. When a context item targets an entity, it only applies when working on that entity.'),
+      '#options' => $this->entityTargetResolver->getAvailableEntityTypeOptions(),
+      '#default_value' => $config->get('target_entity_types') ?? ['node', 'taxonomy_term', 'canvas_page', 'media'],
+    ];
+
     return parent::buildForm($form, $form_state);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
+    parent::validateForm($form, $form_state);
+
+    // Check if any entity types are being removed that have context items targeting them.
+    $currentTypes = $this->config('ai_context.settings')->get('target_entity_types') ?? [];
+    $newTypes = array_values(array_filter($form_state->getValue('target_entity_types') ?? []));
+    $removedTypes = array_diff($currentTypes, $newTypes);
+
+    if (empty($removedTypes)) {
+      return;
+    }
+
+    // Get entity type labels for the error message.
+    $entityTypeLabels = $this->entityTargetResolver->getAvailableEntityTypeOptions();
+
+    // Check each removed type for context items that target it.
+    $storage = $this->entityTypeManager->getStorage('ai_context_item');
+    $blockedTypes = [];
+
+    foreach ($removedTypes as $entityType) {
+      $query = $storage->getQuery()
+        ->condition('target_entities.target_type', $entityType)
+        ->accessCheck(FALSE)
+        ->count();
+      $count = $query->execute();
+
+      if ($count > 0) {
+        $label = $entityTypeLabels[$entityType] ?? $entityType;
+        $blockedTypes[] = $this->formatPlural($count, '@label (1 context item)', '@label (@count context items)', [
+          '@label' => $label,
+          '@count' => $count,
+        ]);
+      }
+    }
+
+    if (!empty($blockedTypes)) {
+      $form_state->setErrorByName('target_entity_types', $this->t('Cannot remove the following entity types because they are being used as targets in context items: @types. Please update or remove those targets first.', [
+        '@types' => implode(', ', $blockedTypes),
+      ]));
+    }
   }
 
   /**
@@ -168,6 +238,9 @@ final class AiContextSettingsForm extends ConfigFormBase {
       }
     }
 
+    // Filter out unchecked entity types.
+    $target_entity_types = array_values(array_filter($form_state->getValue('target_entity_types')));
+
     $config
       ->set('show_overview_page', $new_show_overview)
       ->set('strategy', $strategy)
@@ -176,6 +249,7 @@ final class AiContextSettingsForm extends ConfigFormBase {
       ->set('max_tokens', (int) $form_state->getValue('max_tokens'))
       ->set('provider_id', $provider_id)
       ->set('model_id', $model_id)
+      ->set('target_entity_types', $target_entity_types)
       ->save();
 
     // Clear local tasks cache when overview setting changes.

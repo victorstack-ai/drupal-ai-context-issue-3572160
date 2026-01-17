@@ -271,6 +271,23 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
       ->setRevisionable(TRUE)
       ->setTranslatable(TRUE);
 
+    // Entity targeting field - restricts context to specific entities.
+    $fields['target_entities'] = BaseFieldDefinition::create('dynamic_entity_reference')
+      ->setLabel(t('Target entities'))
+      ->setDescription(t('When set, this context only applies when working on these specific entities. Leave empty for no restriction.'))
+      ->setCardinality(BaseFieldDefinition::CARDINALITY_UNLIMITED)
+      ->setRevisionable(TRUE)
+      ->setDisplayOptions('form', [
+        'type' => 'dynamic_entity_reference_default',
+        'weight' => 15,
+      ])
+      ->setDisplayOptions('view', [
+        'type' => 'dynamic_entity_reference_label',
+        'weight' => 15,
+      ])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
     return $fields;
   }
 
@@ -318,6 +335,61 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
    */
   public function isGlobal(): bool {
     return (bool) $this->get('is_global')->value;
+  }
+
+  /**
+   * Gets the target entities.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface[]
+   *   Array of referenced entities.
+   */
+  public function getTargetEntities(): array {
+    return $this->get('target_entities')->referencedEntities();
+  }
+
+  /**
+   * Checks if this context item targets specific entities.
+   *
+   * @return bool
+   *   TRUE if this context item has entity target restrictions.
+   */
+  public function hasTargetEntities(): bool {
+    return !$this->get('target_entities')->isEmpty();
+  }
+
+  /**
+   * Checks if the context item matches the given target entity.
+   *
+   * @param string|null $entityType
+   *   The entity type to match against.
+   * @param int|string|null $entityId
+   *   The entity ID to match against.
+   *
+   * @return bool
+   *   TRUE if the context item matches the target:
+   *   - Untargeted items (no target_entities) always match (return TRUE)
+   *   - Targeted items with no entity context provided do not match (return FALSE)
+   *   - Targeted items match if any target entity matches the given type/id
+   */
+  public function matchesTargetEntity(?string $entityType, int|string|null $entityId): bool {
+    // Untargeted items always match (global or no restrictions).
+    if (!$this->hasTargetEntities()) {
+      return TRUE;
+    }
+
+    // Targeted items need a valid entity context to match against.
+    if (empty($entityType) || empty($entityId)) {
+      return FALSE;
+    }
+
+    // Check if any target entity matches.
+    foreach ($this->get('target_entities') as $item) {
+      if ($item->target_type === $entityType && (string) $item->target_id === (string) $entityId) {
+        return TRUE;
+      }
+    }
+
+    return FALSE;
   }
 
 }

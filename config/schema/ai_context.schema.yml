@@ -46,6 +46,12 @@ ai_context.settings:
     show_overview_page:
       type: boolean
       label: 'Show overview page'
+    target_entity_types:
+      type: sequence
+      label: 'Allowed entity types for targeting'
+      sequence:
+        type: string
+        label: 'Entity type ID'
 
 ai_context.agent_pools:
   type: config_object
