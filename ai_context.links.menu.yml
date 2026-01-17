@@ -1,6 +1,6 @@
 ai_context.overview:
   title: 'Context Control Center'
   description: 'Manage reusable AI context items.'
-  route_name: ai_context.overview
+  route_name: ai_context.context_redirect
   parent: system.admin
   weight: -9

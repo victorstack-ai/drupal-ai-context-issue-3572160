@@ -10,6 +10,43 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
 
 /**
+ * Implements hook_theme().
+ */
+function ai_context_theme(): array {
+  return [
+    'ai_context_overview' => [
+      'variables' => [
+        'has_context_items' => FALSE,
+        'has_configured_agents' => FALSE,
+      ],
+      'template' => 'ai-context-overview',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_local_tasks_alter().
+ *
+ * Conditionally shows/hides the Overview tab based on settings.
+ */
+function ai_context_local_tasks_alter(array &$local_tasks): void {
+  $config = \Drupal::config('ai_context.settings');
+  $show_overview = $config->get('show_overview_page') ?? TRUE;
+
+  if (!$show_overview) {
+    // Hide the overview tab when disabled.
+    unset($local_tasks['ai_context.overview_tab']);
+
+    // Update all tasks that use ai_context.overview as their base_route.
+    foreach ($local_tasks as $id => &$task) {
+      if (isset($task['base_route']) && $task['base_route'] === 'ai_context.overview') {
+        $task['base_route'] = 'entity.ai_context_item.collection';
+      }
+    }
+  }
+}
+
+/**
  * Implements hook_module_implements_alter().
  *
  * Ensure our form_alter runs after Scheduler's so we can modify its elements.

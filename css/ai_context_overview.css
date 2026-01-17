@@ -1,0 +1,46 @@
+/**
+ * @file
+ * Styles for the AI Context overview page.
+ */
+.ai-context-overview__welcome {
+  margin-bottom: var(--space-l);
+  padding: var(--space-l);
+  background: var(--gin-bg-item, #f5f5f5);
+  border-radius: 4px;
+}
+
+.ai-context-overview__sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-l);
+}
+
+.ai-context-overview__section {
+  padding: var(--space-l);
+  border: 1px solid var(--gin-border-color-layer);
+  border-radius: var(--gin-border-l);
+  background: var(--gin-bg-layer);
+  box-shadow: var(--gin-shadow-l1);
+}
+
+.ai-context-overview__section h3 {
+  margin-top: 0px;
+  margin-bottom: var(--space-m);
+  padding-bottom: var(--space-xs);
+  border-bottom: 2px solid var(--gin-color-primary, #007bff);
+}
+
+.ai-context-overview__section ul {
+  margin: 0px;
+  padding-left: var(--space-m);
+}
+
+.ai-context-overview__section li {
+  margin-bottom: var(--space-xs);
+}
+
+.ai-context-overview a[target="_blank"]::after {
+  content: "↗";
+  margin-left: 4px;
+  font-size: var(--font-size-xs, 12px);
+}

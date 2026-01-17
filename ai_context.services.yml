@@ -1,4 +1,11 @@
 services:
+  ai_context.access_check.overview_page:
+    class: Drupal\ai_context\Access\AiContextOverviewAccessCheck
+    arguments:
+      - '@config.factory'
+    tags:
+      - { name: access_check, applies_to: _ai_context_overview_access }
+
   logger.channel.ai_context:
     class: Drupal\Core\Logger\LoggerChannel
     factory: ['@logger.factory', get]

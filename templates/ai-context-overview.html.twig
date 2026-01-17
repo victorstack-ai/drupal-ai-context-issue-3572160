@@ -1,0 +1,64 @@
+{#
+/**
+ * @file
+ * Template for the AI Context overview page.
+ *
+ * Available variables:
+ * - has_context_items: Boolean indicating if the user has created any context items.
+ * - has_configured_agents: Boolean indicating if any agents have context items assigned.
+ */
+#}
+<div class="ai-context-overview">
+  <div class="ai-context-overview__welcome">
+    <h2>{{ 'Welcome to Context Control Center (CCC)'|t }}</h2>
+    <p>{{ 'Context is essential when working with AI. CCC provides flexible ways to add relevant context to your AI agents.'|t }}</p>
+  </div>
+
+  <div class="ai-context-overview__sections">
+    <div class="ai-context-overview__section">
+      <h3>{{ 'Getting Started'|t }}</h3>
+      {% if has_context_items %}
+        {% if has_configured_agents %}
+          <p>{{ 'You have context items and agent settings.'|t }}</p>
+          <ol>
+            <li>{{ 'Update general settings'|t }}</li>
+            <li>{{ 'Update context item publishing and scheduling settings'|t }}</li>
+          </ol>
+        {% else %}
+          <p>{{ 'You have context, but no agent settings.'|t }}</p>
+          <ol>
+            <li>{{ 'Make context items global if relevant'|t }}</li>
+            <li>{{ 'Configure agents to use context items'|t }}</li>
+          </ol>
+        {% endif %}
+      {% else %}
+        <p>{{ 'There are no published context items.'|t }}</p>
+        <ol>
+          <li>{{ 'Decide what context you want to add'|t }}</li>
+          <li>{{ 'Create context items for each'|t }}</li>
+          <li>{{ 'Configure agents to use context items'|t }}</li>
+        </ol>
+      {% endif %}
+    </div>
+
+    <div class="ai-context-overview__section">
+      <h3>{{ 'Quick Links'|t }}</h3>
+      <ul>
+        <li><a href="{{ path('entity.ai_context_item.collection') }}">{{ 'View Context Items'|t }}</a></li>
+        <li><a href="{{ path('entity.ai_context_item.add_form') }}">{{ 'Add Context Item'|t }}</a></li>
+        <li><a href="{{ path('ai_context.settings.general') }}">{{ 'General Settings'|t }}</a></li>
+        <li><a href="{{ path('ai_context.context_agents') }}">{{ 'Agent Settings'|t }}</a></li>
+      </ul>
+    </div>
+
+    <div class="ai-context-overview__section">
+      <h3>{{ 'Documentation'|t }}</h3>
+      <ul>
+        <li><a target="_blank" href="https://www.drupal.org/project/ai_context">{{ 'Module project page'|t }}</a></li>
+        <li><a target="_blank" href="https://www.drupal.org/project/ai_context#getting-support">{{ 'How to get support'|t }}</a></li>
+        <li><a target="_blank" href="https://www.drupal.org/project/issues/ai_context?categories=All">{{ 'View open issues'|t }}</a></li>
+        <li><a target="_blank" href="https://git.drupalcode.org/project/ai_context">{{ 'View source code'|t }}</a></li>
+      </ul>
+    </div>
+  </div>
+</div>

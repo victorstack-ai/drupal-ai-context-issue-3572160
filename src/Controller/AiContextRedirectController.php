@@ -14,6 +14,40 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 final class AiContextRedirectController extends ControllerBase {
 
   /**
+   * Redirects to /admin/ai/context.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   A redirect response.
+   */
+  public function redirectToContext(): RedirectResponse {
+    $url = Url::fromRoute('ai_context.context_redirect');
+    return new RedirectResponse($url->toString(), 301);
+  }
+
+  /**
+   * Redirects to the appropriate default page based on settings.
+   *
+   * If the overview page is enabled, redirects to the overview.
+   * Otherwise, redirects to the Context Items collection.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   A redirect response.
+   */
+  public function redirectToDefault(): RedirectResponse {
+    $config = $this->config('ai_context.settings');
+    $show_overview = $config->get('show_overview_page') ?? TRUE;
+
+    if ($show_overview) {
+      $url = Url::fromRoute('ai_context.overview');
+    }
+    else {
+      $url = Url::fromRoute('entity.ai_context_item.collection');
+    }
+
+    return new RedirectResponse($url->toString(), 302);
+  }
+
+  /**
    * Redirects to the AI Context Items collection page.
    *
    * @return \Symfony\Component\HttpFoundation\RedirectResponse

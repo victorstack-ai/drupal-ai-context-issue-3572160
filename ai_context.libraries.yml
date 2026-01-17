@@ -3,3 +3,8 @@ ai_context:
     theme:
       css/ai_context.css: {}
 
+ai_context_overview:
+  css:
+    theme:
+      css/ai_context_overview.css: {}
+
