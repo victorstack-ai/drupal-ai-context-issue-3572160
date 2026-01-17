@@ -19,9 +19,10 @@ ai_context.overview:
   path: '/admin/ai/context/overview'
   defaults:
     _controller: '\Drupal\ai_context\Controller\AiContextOverviewController::overview'
-    _title: 'Context Overview'
+    _title: 'Overview'
   requirements:
     _permission: 'view ai context items+create ai context item+administer ai context'
+    _ai_context_overview_access: 'TRUE'
 
 # Settings parent route - redirects to general settings
 ai_context.settings:
