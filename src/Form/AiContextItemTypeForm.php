@@ -40,23 +40,23 @@ class AiContextItemTypeForm extends BundleEntityFormBase {
     // Publishing defaults - stored on the bundle entity (like node types).
     $form['publishing'] = [
       '#type' => 'details',
-      '#title' => $this->t('Publishing'),
+      '#title' => $this->t('Publishing defaults'),
       '#open' => TRUE,
       '#weight' => -10,
     ];
 
     $form['publishing']['default_status'] = [
       '#type' => 'checkbox',
-      '#title' => $this->t('Published'),
+      '#title' => $this->t('Publish by default'),
       '#default_value' => $type->getDefaultStatus(),
-      '#description' => $this->t('New AI Context Items of this type will be published by default.'),
+      '#description' => $this->t('New context items will be set to be published by default.'),
     ];
 
     $form['publishing']['new_revision'] = [
       '#type' => 'checkbox',
-      '#title' => $this->t('Create new revision'),
+      '#title' => $this->t('Create new revisions by default'),
       '#default_value' => $type->shouldCreateNewRevision(),
-      '#description' => $this->t('New revisions will be created by default when editing AI Context Items of this type.'),
+      '#description' => $this->t('New revisions will be created by default when editing context items.'),
     ];
 
     return $this->protectBundleIdElement($form);

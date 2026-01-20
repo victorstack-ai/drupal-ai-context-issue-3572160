@@ -208,8 +208,8 @@ function ai_context_form_ai_context_item_type_edit_form_alter(array &$form, Form
  */
 function _ai_context_customize_scheduler_type_form(array $form, FormStateInterface $form_state): array {
   if (isset($form['scheduler'])) {
-    // Rename "Scheduler" to "Scheduling" and default to open.
-    $form['scheduler']['#title'] = t('Scheduling');
+    // Rename "Scheduler" to "Scheduling options" and default to open.
+    $form['scheduler']['#title'] = t('Scheduling options');
     $form['scheduler']['#open'] = TRUE;
     // Clean up labels to remove "default" references.
     _ai_context_clean_scheduler_labels($form['scheduler']);
@@ -230,15 +230,18 @@ function _ai_context_clean_scheduler_labels(array &$element): void {
   // The %type placeholder renders as <em class="placeholder">default</em>.
   $placeholder = '<em class="placeholder">default</em>';
 
-  // Patterns to clean up - remove "default" type references.
+  // Patterns to clean up - remove "default" type references and normalize
+  // "AI Context Item(s)" to "context item(s)".
   $replacements = [
-    $placeholder . ' AI Context Items' => 'AI Context Items',
-    $placeholder . ' AI Context Item' => 'AI Context Item',
+    $placeholder . ' AI Context Items' => 'context items',
+    $placeholder . ' AI Context Item' => 'context item',
     'the ' . $placeholder . ' ' => '',
-    'a ' . $placeholder . ' ' => 'an ',
+    'a ' . $placeholder . ' ' => 'a ',
     // Also handle non-placeholder versions just in case.
-    'default AI Context Items' => 'AI Context Items',
-    'default AI Context Item' => 'AI Context Item',
+    'default AI Context Items' => 'context items',
+    'default AI Context Item' => 'context item',
+    'AI Context Items' => 'context items',
+    'AI Context Item' => 'context item',
   ];
 
   foreach (['#title', '#description'] as $property) {
