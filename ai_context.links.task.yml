@@ -27,7 +27,7 @@ ai_context.settings.general_tab:
 
 ai_context.settings.items_tab:
   route_name: ai_context.settings.items
-  title: 'Items'
+  title: 'Context Items'
   parent_id: ai_context.settings_tab
   weight: 10
 

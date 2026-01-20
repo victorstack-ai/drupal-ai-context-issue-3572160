@@ -92,7 +92,14 @@ final class AiContextSettingsForm extends ConfigFormBase {
       '#description' => $this->t('When enabled, the overview page is the default.'),
     ];
 
-    $form['strategy'] = [
+    // Context injection fieldset.
+    $form['context_injection'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Context injection'),
+      '#open' => TRUE,
+    ];
+
+    $form['context_injection']['strategy'] = [
       '#type' => 'select',
       '#title' => $this->t('Selection strategy'),
       '#options' => [
@@ -100,32 +107,7 @@ final class AiContextSettingsForm extends ConfigFormBase {
         'llm' => $this->t('LLM-assisted (requires provider/model)'),
       ],
       '#default_value' => $config->get('strategy') ?? 'keyword',
-    ];
-
-    $form['max_global_items'] = [
-      '#type' => 'number',
-      '#title' => $this->t('Max global context items'),
-      '#default_value' => $config->get('max_global_items') ?? 3,
-      '#min' => 0,
-      '#max' => 10,
-      '#description' => $this->t('Maximum number of global context items. Global items are always included and count toward the max context items limit.'),
-    ];
-
-    $form['max_context_items'] = [
-      '#type' => 'number',
-      '#title' => $this->t('Max context items to inject'),
-      '#default_value' => $config->get('max_context_items') ?? 5,
-      '#min' => 1,
-      '#max' => 10,
-      '#description' => $this->t('Maximum number of context items to include in agent prompts.'),
-    ];
-
-    $form['max_tokens'] = [
-      '#type' => 'number',
-      '#title' => $this->t('Token budget for injection'),
-      '#default_value' => $config->get('max_tokens') ?? 1200,
-      '#min' => 100,
-      '#description' => $this->t('Estimated tokens reserved for context block appended to sub-agent system prompts.'),
+      '#description' => $this->t('Determines how context items are selected for your agents.<br>LLM-assisted is preferred for smarter selection and better results.'),
     ];
 
     // Build provider/model options for the 'chat' operation.
@@ -140,7 +122,7 @@ final class AiContextSettingsForm extends ConfigFormBase {
         $selected_combo = $candidate;
       }
     }
-    $form['provider_model'] = [
+    $form['context_injection']['provider_model'] = [
       '#type' => 'select',
       '#title' => $this->t('Preferred Provider/Model (LLM)'),
       '#options' => $options,
@@ -150,20 +132,46 @@ final class AiContextSettingsForm extends ConfigFormBase {
           ':input[name="strategy"]' => ['value' => 'llm'],
         ],
       ],
-      '#description' => $this->t('Lists configured providers and their models for the chat_with_tools operation.'),
+      '#description' => $this->t('Select the AI provider and model to use for LLM-assisted context selection.<br><a href="https://project.pages.drupalcode.org/ai/2.0.x/providers/matris/" target="_blank">Learn more about AI providers</a>.'),
+    ];
+
+    $form['context_injection']['max_global_items'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Max global context items'),
+      '#default_value' => $config->get('max_global_items') ?? 3,
+      '#min' => 0,
+      '#max' => 10,
+      '#description' => $this->t('Maximum number of global context items to include in agent prompts.<br>Global items are always included and count toward the max context items limit.'),
+    ];
+
+    $form['context_injection']['max_context_items'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Max context items to inject'),
+      '#default_value' => $config->get('max_context_items') ?? 5,
+      '#min' => 1,
+      '#max' => 10,
+      '#description' => $this->t('Maximum number of context items to include in agent prompts.'),
+    ];
+
+    $form['context_injection']['max_tokens'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Token budget for injection'),
+      '#default_value' => $config->get('max_tokens') ?? 1200,
+      '#min' => 100,
+      '#description' => $this->t('Estimated tokens reserved for context appended to agent prompts.'),
     ];
 
     // Entity targeting configuration.
     $form['entity_targeting'] = [
       '#type' => 'details',
-      '#title' => $this->t('Entity Targeting'),
+      '#title' => $this->t('Entity targeting'),
       '#open' => TRUE,
     ];
 
     $form['entity_targeting']['target_entity_types'] = [
       '#type' => 'checkboxes',
       '#title' => $this->t('Allowed entity types for targeting'),
-      '#description' => $this->t('Select which entity types can be used to target context items. When a context item targets an entity, it only applies when working on that entity.'),
+      '#description' => $this->t('Select which entity types can be used to target context items.<br>When a context item targets an entity, it only applies when an agent is working with that entity.'),
       '#options' => $this->entityTargetResolver->getAvailableEntityTypeOptions(),
       '#default_value' => $config->get('target_entity_types') ?? ['node', 'taxonomy_term', 'canvas_page', 'media'],
     ];
@@ -176,6 +184,15 @@ final class AiContextSettingsForm extends ConfigFormBase {
    */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
+
+    // Require provider/model when LLM-assisted strategy is selected.
+    $strategy = (string) $form_state->getValue('strategy');
+    if ($strategy === 'llm') {
+      $provider_model = (string) $form_state->getValue('provider_model');
+      if (empty($provider_model)) {
+        $form_state->setErrorByName('provider_model', $this->t('A provider/model is required when using the LLM-assisted selection strategy.'));
+      }
+    }
 
     // Check if any entity types are being removed that have context items targeting them.
     $currentTypes = $this->config('ai_context.settings')->get('target_entity_types') ?? [];

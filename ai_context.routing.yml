@@ -37,7 +37,7 @@ ai_context.settings.general:
   path: '/admin/ai/context/settings/general'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextSettingsForm'
-    _title: 'Context General Settings'
+    _title: 'General Settings'
   requirements:
     _permission: 'administer ai context'
 
@@ -60,7 +60,7 @@ ai_context.context_agents:
   path: '/admin/ai/context/settings/agents'
   defaults:
     _form: '\Drupal\ai_context\Form\AiContextAgentsForm'
-    _title: 'Context Agents Settings'
+    _title: 'Agents Settings'
   requirements:
     _permission: 'administer ai context'
 
