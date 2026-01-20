@@ -133,6 +133,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
     // it just because it's in entity_keys).
     $fields['label'] = BaseFieldDefinition::create('string')
       ->setLabel(t('Label'))
+      ->setDescription(t('Short label for the context item for admin reference.'))
       ->setRequired(TRUE)
       ->setSetting('max_length', 255)
       ->setRevisionable(TRUE)
@@ -149,7 +150,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
 
     $fields['description'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Description'))
-      ->setDescription(t("Brief description of the context item for admin reference."))
+      ->setDescription(t('Brief description of the context item for admin reference.'))
       ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'text_textarea',
@@ -175,7 +176,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
 
     $fields['content'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Content'))
-      ->setDescription(t('Reusable site-specific guidance. Keep concise and actionable. Markdown allowed.'))
+      ->setDescription(t('Reusable guidance for agents. Keep concise and actionable. Markdown allowed.'))
       ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'text_textarea',
@@ -218,7 +219,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
 
     $fields['tags'] = BaseFieldDefinition::create('entity_reference')
       ->setLabel(t('Tags'))
-      ->setDescription(t('Taxonomy tags from the AI Context Tags vocabulary.'))
+      ->setDescription(t('Taxonomy tags from the AI Context Tags vocabulary used for keyword matching.'))
       ->setSetting('target_type', 'taxonomy_term')
       ->setSetting('handler_settings', [
         'target_bundles' => ['ai_context_tags'],
@@ -235,7 +236,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
 
     $fields['is_global'] = BaseFieldDefinition::create('boolean')
       ->setLabel(t('Global context'))
-      ->setDescription(t('Always include this context regardless of other matching criteria. Use sparingly.'))
+      ->setDescription(t('Always include this context for all agents, regardless of other matching criteria. Use sparingly.'))
       ->setDefaultValue(FALSE)
       ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
@@ -274,7 +275,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
     // Entity targeting field - restricts context to specific entities.
     $fields['target_entities'] = BaseFieldDefinition::create('dynamic_entity_reference')
       ->setLabel(t('Target entities'))
-      ->setDescription(t('When set, this context only applies when working on these specific entities. Leave empty for no restriction.'))
+      ->setDescription(t('If provided, this context only applies when agents are working with the chosen entities.'))
       ->setCardinality(BaseFieldDefinition::CARDINALITY_UNLIMITED)
       ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [

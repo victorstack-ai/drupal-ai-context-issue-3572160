@@ -203,13 +203,10 @@ final class AiContextItemForm extends ContentEntityForm {
     }
 
     // Adjust form display.
-    $form['label']['widget'][0]['value']['#title'] = $this->t('Label');
     $form['label']['widget'][0]['value']['#required'] = TRUE;
 
     // Handle description field.
     if (isset($form['description']['widget'][0])) {
-      $form['description']['widget'][0]['value']['#title'] = $this->t('Description');
-      $form['description']['widget'][0]['value']['#description'] = $this->t("Brief description of this context item's purpose. Used for admin reference only.");
       // Force plain_text format and hide selector.
       // @todo this should go away when switching to markdown editor
       if (isset($form['description']['widget'][0]['format'])) {
@@ -228,7 +225,6 @@ final class AiContextItemForm extends ContentEntityForm {
     // Handle content field.
     if (isset($form['content']['widget'][0])) {
       $form['content']['widget'][0]['value']['#title'] = $this->t('Content (Markdown allowed)');
-      $form['content']['widget'][0]['value']['#description'] = $this->t('Reusable site-specific guidance. Keep concise and actionable.');
       // Force plain_text format and hide selector.
       // @todo this should go away when switching to markdown editor
       if (isset($form['content']['widget'][0]['format'])) {
@@ -244,8 +240,6 @@ final class AiContextItemForm extends ContentEntityForm {
       $form['content']['widget'][0]['#after_build'][] = [static::class, 'afterBuildForcePlainText'];
     }
 
-    $form['tags']['widget']['#title'] = $this->t('Tags');
-    $form['tags']['widget']['#description'] = $this->t('Taxonomy tags from the AI Context Tags vocabulary.');
     $form['tags']['widget']['#required'] = TRUE;
 
     // Entity targeting section.
@@ -255,7 +249,6 @@ final class AiContextItemForm extends ContentEntityForm {
       '#title' => $this->t('Target Entities'),
       '#open' => !$entity->get('target_entities')->isEmpty(),
       '#weight' => 15,
-      '#description' => $this->t('When set, this context only applies when working with the selected entities. Leave empty for no restriction.'),
       '#states' => [
         'visible' => [
           ':input[name="is_global[value]"]' => ['checked' => FALSE],
