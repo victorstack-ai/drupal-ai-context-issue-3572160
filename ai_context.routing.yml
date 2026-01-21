@@ -181,3 +181,21 @@ entity.ai_context_item.revision_delete_confirm:
         type: entity:ai_context_item
       ai_context_item_revision:
         type: entity_revision:ai_context_item
+
+entity.ai_context_item.revisions_diff:
+  path: '/admin/ai/context/items/{ai_context_item}/revisions/view/{left_revision}/{right_revision}/{filter}'
+  defaults:
+    _controller: '\Drupal\diff\Controller\PluginRevisionController::compareEntityRevisions'
+    _title: 'Compare revisions'
+    filter: 'split_fields'
+  requirements:
+    _entity_access: 'ai_context_item.view'
+  options:
+    _admin_route: TRUE
+    parameters:
+      ai_context_item:
+        type: entity:ai_context_item
+      left_revision:
+        type: entity_revision:ai_context_item
+      right_revision:
+        type: entity_revision:ai_context_item

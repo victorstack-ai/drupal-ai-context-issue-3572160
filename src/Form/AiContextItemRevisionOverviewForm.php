@@ -17,6 +17,7 @@ use Drupal\Core\Link;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
+use Drupal\diff\DiffLayoutManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -60,6 +61,13 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
   protected $languageManager;
 
   /**
+   * The diff layout manager service.
+   *
+   * @var \Drupal\diff\DiffLayoutManager
+   */
+  protected $diffLayoutManager;
+
+  /**
    * Constructs a AiContextItemRevisionOverviewForm object.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
@@ -72,6 +80,8 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
    *   The renderer service.
    * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
    *   The language manager.
+   * @param \Drupal\diff\DiffLayoutManager $diff_layout_manager
+   *   The diff layout manager.
    */
   public function __construct(
     EntityTypeManagerInterface $entity_type_manager,
@@ -79,12 +89,14 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
     DateFormatterInterface $date,
     RendererInterface $renderer,
     LanguageManagerInterface $language_manager,
+    DiffLayoutManager $diff_layout_manager,
   ) {
     $this->entityTypeManager = $entity_type_manager;
     $this->currentUser = $current_user;
     $this->date = $date;
     $this->renderer = $renderer;
     $this->languageManager = $language_manager;
+    $this->diffLayoutManager = $diff_layout_manager;
   }
 
   /**
@@ -97,7 +109,35 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
       $container->get('date.formatter'),
       $container->get('renderer'),
       $container->get('language_manager'),
+      $container->get('plugin.manager.diff.layout'),
     );
+  }
+
+  /**
+   * Gets the default diff layout from diff module settings.
+   *
+   * @return string
+   *   The layout plugin ID to use for comparison.
+   */
+  protected function getDefaultDiffLayout(): string {
+    $diff_config = \Drupal::config('diff.settings');
+    $layout_plugins = $diff_config->get('general_settings.layout_plugins') ?? [];
+
+    // Find the first enabled layout plugin, sorted by weight.
+    $enabled_layouts = [];
+    foreach ($layout_plugins as $plugin_id => $settings) {
+      if (!empty($settings['enabled'])) {
+        $enabled_layouts[$plugin_id] = $settings['weight'] ?? 0;
+      }
+    }
+
+    if (!empty($enabled_layouts)) {
+      asort($enabled_layouts);
+      return array_key_first($enabled_layouts);
+    }
+
+    // Fallback to split_fields if no layout is configured.
+    return 'split_fields';
   }
 
   /**
@@ -146,6 +186,16 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
     $table_header = [];
     $table_header['revision'] = $this->t('Revision information');
 
+    // Allow comparisons only if there are 2+ revisions.
+    $table_caption = '';
+    if ($revision_count > 1) {
+      $table_caption = $this->t('Use the radio buttons in the table below to select two revisions to compare. Then click the "Compare selected revisions" button to generate the comparison.');
+      $table_header += [
+        'select_column_one' => $this->t('Source revision'),
+        'select_column_two' => $this->t('Target revision'),
+      ];
+    }
+
     $table_header['operations'] = $this->t('Operations');
 
     $rev_revert_perm = $account->hasPermission('revert all ai context item revisions') ||
@@ -155,12 +205,34 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
     $revert_permission = $rev_revert_perm && $ai_context_item->access('update');
     $delete_permission = $rev_delete_perm && $ai_context_item->access('delete');
 
+    // Submit button for the form.
+    $compare_revision_submit = [
+      '#type' => 'submit',
+      '#button_type' => 'primary',
+      '#value' => $this->t('Compare selected revisions'),
+      '#attributes' => [
+        'class' => [
+          'diff-button',
+        ],
+      ],
+    ];
+
+    // For more than 5 revisions, add a submit button on top of the screen.
+    if ($revision_count > 5) {
+      $form['submit_top'] = $compare_revision_submit;
+    }
+
     // Contains the table listing the revisions.
     $form['ai_context_item_revisions_table'] = [
       '#type' => 'table',
+      '#caption' => $table_caption,
       '#header' => $table_header,
-      '#attributes' => ['class' => ['ai-context-item-revisions']],
+      '#attributes' => ['class' => ['diff-revisions']],
     ];
+
+    // Attach the diff library for radio button behavior.
+    $form['ai_context_item_revisions_table']['#attached']['library'][] = 'diff/diff.general';
+    $form['ai_context_item_revisions_table']['#attached']['drupalSettings']['diffRevisionRadios'] = 'linear';
 
     $default_revision = $ai_context_item->getRevisionId();
     // Add rows to the table.
@@ -191,13 +263,22 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
           if ($vid == $default_revision) {
             $row = [
               'revision' => $this->buildRevision($link, $username, $revision, $previous_revision),
-              'operations' => [
-                '#prefix' => '<em>',
-                '#markup' => $this->t('Current revision'),
-                '#suffix' => '</em>',
-                '#attributes' => [
-                  'class' => ['revision-current'],
-                ],
+            ];
+
+            // Allow comparisons only if there are 2+ revisions.
+            if ($revision_count > 1) {
+              $row += [
+                'select_column_one' => $this->buildSelectColumn('radios_left', $vid, FALSE),
+                'select_column_two' => $this->buildSelectColumn('radios_right', $vid, $vid),
+              ];
+            }
+
+            $row['operations'] = [
+              '#prefix' => '<em>',
+              '#markup' => $this->t('Current revision'),
+              '#suffix' => '</em>',
+              '#attributes' => [
+                'class' => ['revision-current'],
               ],
             ];
             $row['#attributes'] = [
@@ -228,10 +309,19 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
 
             $row = [
               'revision' => $this->buildRevision($link, $username, $revision, $previous_revision),
-              'operations' => [
-                '#type' => 'operations',
-                '#links' => $links,
-              ],
+            ];
+
+            // Allow comparisons only if there are 2+ revisions.
+            if ($revision_count > 1) {
+              $row += [
+                'select_column_one' => $this->buildSelectColumn('radios_left', $vid, $vids[1] ?? FALSE),
+                'select_column_two' => $this->buildSelectColumn('radios_right', $vid, FALSE),
+              ];
+            }
+
+            $row['operations'] = [
+              '#type' => 'operations',
+              '#links' => $links,
             ];
           }
           // Add the row to the table.
@@ -240,10 +330,38 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
       }
     }
 
+    // Allow comparisons only if there are 2+ revisions.
+    if ($revision_count > 1) {
+      $form['submit'] = $compare_revision_submit;
+    }
+
     $form['pager'] = [
       '#type' => 'pager',
     ];
     return $form;
+  }
+
+  /**
+   * Set column attributes and return config array for radio buttons.
+   *
+   * @param string $name
+   *   Name attribute.
+   * @param string|int $return_val
+   *   Return value attribute.
+   * @param string|int|false $default_val
+   *   Default value attribute.
+   *
+   * @return array
+   *   Configuration array.
+   */
+  protected function buildSelectColumn(string $name, string|int $return_val, string|int|false $default_val): array {
+    return [
+      '#type' => 'radio',
+      '#title_display' => 'invisible',
+      '#name' => $name,
+      '#return_value' => $return_val,
+      '#default_value' => $default_val,
+    ];
   }
 
   /**
@@ -302,8 +420,55 @@ final class AiContextItemRevisionOverviewForm extends FormBase {
   /**
    * {@inheritdoc}
    */
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
+    $input = $form_state->getUserInput();
+
+    $revisions = $form_state->getValue('ai_context_item_revisions_table');
+    if (!is_countable($revisions) || count($revisions) <= 1) {
+      $form_state->setErrorByName('ai_context_item_revisions_table', $this->t('Multiple revisions are needed for comparison.'));
+    }
+    elseif (!isset($input['radios_left']) || !isset($input['radios_right'])) {
+      $form_state->setErrorByName('ai_context_item_revisions_table', $this->t('Select two revisions to compare.'));
+    }
+    elseif ($input['radios_left'] == $input['radios_right']) {
+      $form_state->setErrorByName('ai_context_item_revisions_table', $this->t('Select different revisions to compare.'));
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
-    // No form submission needed for revision overview.
+    $input = $form_state->getUserInput();
+    $vid_left = $input['radios_left'];
+    $vid_right = $input['radios_right'];
+    $entity_id = $input['ai_context_item_id'];
+
+    // Always place the older revision on the left side of the comparison
+    // and the newer revision on the right side.
+    if ($vid_left > $vid_right) {
+      $aux = $vid_left;
+      $vid_left = $vid_right;
+      $vid_right = $aux;
+    }
+
+    // Get the first enabled layout plugin from diff settings.
+    $filter = $this->getDefaultDiffLayout();
+
+    // Ignore the destination query parameter so we redirect to the diff page.
+    $form_state->setIgnoreDestination(TRUE);
+
+    // Builds the redirect Url.
+    $redirect_url = Url::fromRoute(
+      'entity.ai_context_item.revisions_diff',
+      [
+        'ai_context_item' => $entity_id,
+        'left_revision' => $vid_left,
+        'right_revision' => $vid_right,
+        'filter' => $filter,
+      ],
+    );
+    $form_state->setRedirectUrl($redirect_url);
   }
 
 }

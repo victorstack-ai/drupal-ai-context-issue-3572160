@@ -48,3 +48,11 @@ services:
     arguments: ['@ai_context.selector']
     tags:
       - { name: event_subscriber }
+
+  ai_context.uninstall_validator:
+    class: Drupal\ai_context\AiContextUninstallValidator
+    arguments:
+      - '@entity_type.manager'
+      - '@string_translation'
+    tags:
+      - { name: module_install.uninstall_validator }

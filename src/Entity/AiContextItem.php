@@ -32,6 +32,7 @@ use Drupal\user\EntityOwnerTrait;
  *     },
  *     "route_provider" = {
  *       "html" = "Drupal\Core\Entity\Routing\AdminHtmlRouteProvider",
+ *       "revision" = "Drupal\diff\Routing\DiffRouteProvider",
  *     },
  *     "access" = "Drupal\ai_context\Entity\AiContextItemAccessControlHandler",
  *   },
@@ -63,6 +64,7 @@ use Drupal\user\EntityOwnerTrait;
  *     "delete-form" = "/admin/ai/context/items/{ai_context_item}/delete",
  *     "version-history" = "/admin/ai/context/items/{ai_context_item}/revisions",
  *     "revision" = "/admin/ai/context/items/{ai_context_item}/revisions/{ai_context_item_revision}/view",
+ *     "revisions-diff" = "/admin/ai/context/items/{ai_context_item}/revisions/view/{left_revision}/{right_revision}/{filter}",
  *   },
  *   bundle_entity_type = "ai_context_item_type",
  *   bundle_label = @Translation("AI Context Item Type"),

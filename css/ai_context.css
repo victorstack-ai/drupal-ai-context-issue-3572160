@@ -72,3 +72,24 @@
   border-bottom-style: solid;
   color: var(--gin-color-primary, #003ecc);
 }
+
+/**
+ * Diff visual inline layout accessibility improvements.
+ *
+ * Scoped to diff comparison pages (which have .diff-header).
+ * Darkens the background colors for better contrast with white text.
+ */
+
+/* Deleted content - dark red background */
+.diff-header ~ del,
+.diff-header ~ * del {
+  background-color: #c43c3c;
+  color: #fff;
+}
+
+/* Inserted content - dark green background */
+.diff-header ~ ins,
+.diff-header ~ * ins {
+  background-color: #2e7d32;
+  color: #fff;
+}
