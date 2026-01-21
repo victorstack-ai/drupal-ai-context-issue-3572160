@@ -61,6 +61,16 @@
   display: inline;
 }
 
+/* Preserve whitespace in target entity lists */
+.ai-context-target {
+  white-space: normal;
+}
+
+/* Tags display - each tag on its own line */
+.ai-context-tag,
+.ai-context-tags {
+  display: block;
+
 /* Truncated description - indicate that hovering reveals full text */
 .description-truncate {
   cursor: help;

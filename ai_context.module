@@ -5,9 +5,11 @@
  * Hooks and custom functions for the AI Context module.
  */
 
+use Drupal\ai_context\Entity\AiContextItem;
 use Drupal\ai_agents\Form\AiAgentForm;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element;
+use Drupal\Core\Render\Markup;
 
 /**
  * Implements hook_theme().
@@ -382,64 +384,19 @@ function ai_context_preprocess_views_view_field(array &$variables): void {
 
   $row = $variables['row'];
   $entity = $row->_entity ?? NULL;
-  if (!$entity) {
+  if (!$entity || !$entity instanceof AiContextItem) {
     return;
   }
 
-  // Handle target_entities field - show "Global" or entity type: label.
+  // Handle target_entities field - show "Global", entity type: label, or em-dash.
   if ($field->field === 'target_entities') {
-    $is_global = $entity->hasField('is_global') && $entity->get('is_global')->value;
-    if ($is_global) {
-      $variables['output'] = t('Global');
-      return;
-    }
-
-    // Build output showing entity type and label for each target.
-    if ($entity->hasField('target_entities') && !$entity->get('target_entities')->isEmpty()) {
-      $items = [];
-      $entity_type_manager = \Drupal::entityTypeManager();
-      foreach ($entity->get('target_entities') as $item) {
-        $target_type = $item->target_type;
-        $target_id = $item->target_id;
-        $target_entity = $item->entity;
-
-        // Get entity type label.
-        $type_definition = $entity_type_manager->getDefinition($target_type, FALSE);
-        $type_label = $type_definition ? $type_definition->getLabel() : $target_type;
-
-        if ($target_entity) {
-          // Build linked label with entity type prefix.
-          $url = $target_entity->toUrl()->toString();
-          $items[] = $type_label . ': <a href="' . $url . '">' . htmlspecialchars($target_entity->label()) . '</a>';
-        }
-        else {
-          // Entity doesn't exist anymore.
-          $items[] = $type_label . ': ' . $target_id . ' ' . t('(missing)');
-        }
-      }
-      if (!empty($items)) {
-        $variables['output'] = \Drupal\Core\Render\Markup::create(implode(', ', $items));
-      }
-    }
+    $variables['output'] = Markup::create($entity->getTargetMarkup());
     return;
   }
 
   // Handle description field - add title attribute for full text on hover.
   if ($field->field === 'description__value') {
-    $full_description = '';
-    if ($entity->hasField('description') && !$entity->get('description')->isEmpty()) {
-      $full_description = $entity->get('description')->value;
-      // Strip HTML tags and decode entities for clean tooltip text.
-      $full_description = html_entity_decode(strip_tags($full_description), ENT_QUOTES, 'UTF-8');
-      $full_description = trim(preg_replace('/\s+/', ' ', $full_description));
-    }
-
-    if ($full_description) {
-      $output = (string) $variables['output'];
-      $escaped_title = htmlspecialchars($full_description, ENT_QUOTES, 'UTF-8');
-      $new_output = '<span title="' . $escaped_title . '" class="description-truncate">' . $output . '</span>';
-      $variables['output'] = \Drupal\Core\Render\Markup::create($new_output);
-    }
+    $variables['output'] = Markup::create($entity->getDescriptionMarkup());
     return;
   }
 
@@ -463,18 +420,18 @@ function ai_context_preprocess_views_view_field(array &$variables): void {
       $classes[] = 'marker--published';
     }
 
-    // Build the new output with marker classes and scheduling info.
-    $new_output = '<span class="' . implode(' ', $classes) . '">' . $output . '</span>';
+    // Build output with marker classes and scheduling info.
+    $output = '<span class="' . implode(' ', $classes) . '">' . $output . '</span>';
 
     if ($publish_on) {
       $date = \Drupal::service('date.formatter')->format((int) $publish_on, 'short');
-      $new_output .= '<br><small>Publish on: ' . $date . '</small>';
+      $output .= '<br><small>Publish on: ' . $date . '</small>';
     }
     if ($unpublish_on) {
       $date = \Drupal::service('date.formatter')->format((int) $unpublish_on, 'short');
-      $new_output .= '<br><small>Unpublish on: ' . $date . '</small>';
+      $output .= '<br><small>Unpublish on: ' . $date . '</small>';
     }
 
-    $variables['output'] = \Drupal\Core\Render\Markup::create($new_output);
+    $variables['output'] = Markup::create($output);
   }
 }

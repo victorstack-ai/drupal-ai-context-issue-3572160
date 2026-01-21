@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\ai_context\Entity;
 
+use Drupal\Component\Utility\Unicode;
 use Drupal\Core\Entity\EditorialContentEntityBase;
 use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\Link;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\user\EntityOwnerInterface;
 use Drupal\user\EntityOwnerTrait;
 
@@ -73,6 +76,7 @@ use Drupal\user\EntityOwnerTrait;
  */
 final class AiContextItem extends EditorialContentEntityBase implements EntityOwnerInterface, EntityPublishedInterface {
   use EntityOwnerTrait;
+  use StringTranslationTrait;
 
   /**
    * {@inheritdoc}
@@ -358,6 +362,91 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
    */
   public function hasTargetEntities(): bool {
     return !$this->get('target_entities')->isEmpty();
+  }
+
+  /**
+   * Gets the target markup: "Global", target entities, or em-dash.
+   *
+   * @param bool $includeEntityType
+   *   Whether to prefix each entity with its type label (e.g., "Page: Title").
+   *   The entity type prefix is not included in the link.
+   * @param string $emptyText
+   *   The text to display when not global and no target entities.
+   *
+   * @return string
+   *   The formatted markup string.
+   */
+  public function getTargetMarkup(bool $includeEntityType = TRUE, string $emptyText = '—'): string {
+    // Global items.
+    if ($this->isGlobal()) {
+      return (string) $this->t('Global');
+    }
+
+    // No target entities.
+    if (!$this->hasTargetEntities()) {
+      return $emptyText;
+    }
+
+    // Build target entities list.
+    $entity_links = [];
+    foreach ($this->getTargetEntities() as $entity) {
+      $fullLabel = $entity->label() ?: (string) $entity->id();
+      $label = Unicode::truncate($fullLabel, 20, TRUE, TRUE);
+      $prefix = '';
+
+      // Optionally prefix with entity type label (outside the link).
+      if ($includeEntityType) {
+        $entityTypeLabel = $entity->getEntityType()->getLabel();
+        $prefix = $entityTypeLabel . ': ';
+      }
+
+      // Create link if entity has a canonical URL.
+      if ($entity->hasLinkTemplate('canonical')) {
+        $url = $entity->toUrl();
+        $url->setOption('attributes', ['title' => $fullLabel]);
+        $entity_links[] = $prefix . Link::fromTextAndUrl($label, $url)->toString();
+      }
+      else {
+        $entity_links[] = $prefix . $label;
+      }
+    }
+
+    // Wrap in span to preserve whitespace in all rendering contexts.
+    return '<span class="ai-context-target">' . implode('<br>', $entity_links) . '</span>';
+  }
+
+  /**
+   * Gets the description formatted as markup with truncation and hover.
+   *
+   * @param int $maxLength
+   *   Maximum length before truncation.
+   * @param string $emptyText
+   *   Text to display when description is empty.
+   *
+   * @return string
+   *   The formatted markup string.
+   */
+  public function getDescriptionMarkup(int $maxLength = 100, string $emptyText = '—'): string {
+    $description = $this->getDescription();
+
+    if (empty($description)) {
+      return $emptyText ? '<em>' . $this->t($emptyText) . '</em>' : '';
+    }
+
+    // Strip HTML tags and normalize whitespace for clean text.
+    $fullDescription = strip_tags($description);
+    $fullDescription = html_entity_decode($fullDescription, ENT_QUOTES, 'UTF-8');
+    $fullDescription = trim(preg_replace('/\s+/', ' ', $fullDescription));
+
+    if (empty($fullDescription)) {
+      return $emptyText ? '<em>' . $emptyText . '</em>' : '';
+    }
+
+    // Truncate for display.
+    $truncated = Unicode::truncate($fullDescription, $maxLength, TRUE, TRUE);
+    $escapedTitle = htmlspecialchars($fullDescription, ENT_QUOTES, 'UTF-8');
+
+    return '<span title="' . $escapedTitle . '" class="description-truncate">' . $truncated . '</span>';
   }
 
   /**

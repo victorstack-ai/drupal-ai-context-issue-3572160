@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Link;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -177,26 +178,24 @@ final class AiContextAgentForm extends ConfigFormBase {
     });
 
     // Build form with standard Drupal classes.
-    $agent_description = $agent->get('description') ?? '';
+    $agent_label = $agent->label();
+    $agent_description = $agent->get('description') ?? $this->t('No agent description provided.');
 
-    if (!empty($agent_description)) {
-      $form['agent_info'] = [
-        '#type' => 'item',
-        '#markup' => '<div class="description">' . $agent_description . '</div>',
-      ];
-    }
+    $form['agent_info'] = [
+      '#type' => 'item',
+      '#markup' => '<div class="description"><strong>' . $agent_label . '</strong></div><div>' . $agent_description . '</div>',
+    ];
 
     $form['help'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Help'),
-      '#open' => FALSE,
-      'content' => [
-        '#markup' => '<p>' . $this->t('<strong>Global:</strong> The context is marked as global and is always included for all agents. This cannot be changed here.') . '</p>'
-        . '<p>' . $this->t('<strong>Unpublished:</strong> The context item is not published and cannot be included. Publish it first to enable selection.') . '</p>'
-        . '<p>' . $this->t('<strong>Not included:</strong> The context will not be provided to this agent.') . '</p>'
-        . '<p>' . $this->t('<strong>Include when relevant:</strong> The context will be provided when it matches the current task or user request.') . '</p>'
-        . '<p>' . $this->t('<strong>Always include:</strong> The context will always be provided to the agent, regardless of the task.') . '</p>',
-      ],
+      '#type' => 'item',
+      '#title' => $this->t('Context item inclusion rules'),
+      '#markup' => '<ul>'
+        . '<li>' . $this->t('<strong>Global:</strong> The context item is marked as global and is always included for all agents. This cannot be changed here.') . '</li>'
+        . '<li>' . $this->t('<strong>Always include:</strong> The context item will always be provided to the agent, regardless of the task.') . '</li>'
+        . '<li>' . $this->t('<strong>Include when relevant:</strong> The context item will be provided when it matches the current task or user request.') . '</li>'
+        . '<li>' . $this->t('<strong>Not included:</strong> The context item will not be provided to this agent.') . '</li>'
+        . '<li>' . $this->t('<strong>Unpublished:</strong> The context item is not published and cannot be included. Publish it first to enable selection.') . '</li>'
+        . '</ul>',
     ];
 
     // Build context items table.
@@ -205,7 +204,7 @@ final class AiContextAgentForm extends ConfigFormBase {
       '#header' => [
         $this->t('Context Item'),
         $this->t('Description'),
-        $this->t('Global'),
+        $this->t('Target'),
         $this->t('Tags'),
         $this->t('Inclusion'),
       ],
@@ -234,32 +233,30 @@ final class AiContextAgentForm extends ConfigFormBase {
       ];
 
       // Description column.
-      $context_description = $context->getDescription();
-      // Strip HTML tags from description.
-      $context_description = strip_tags($context_description);
       $form['context_items_table'][$context_id]['description'] = [
         '#type' => 'item',
-        '#markup' => !empty($context_description) ? '<span class="description">' . $context_description . '</span>' : '<em>' . $this->t('No description') . '</em>',
+        '#markup' => Markup::create($context->getDescriptionMarkup()),
       ];
 
-      // Global indicator column.
-      $form['context_items_table'][$context_id]['global'] = [
+      // Target column: show Global, target entities, or em-dash.
+      $form['context_items_table'][$context_id]['target'] = [
         '#type' => 'item',
-        '#markup' => $is_global ? '✓' : '',
+        '#markup' => Markup::create($context->getTargetMarkup()),
       ];
 
-      // Tags column with commas.
-      $tags_markup = '';
+      // Tags column.
+      $tags_markup = '—';
       if (!empty($tag_terms)) {
         $tag_labels = [];
         foreach ($tag_terms as $term) {
-          $tag_labels[] = '<span class="description">' . $term->label() . '</span>';
+          $tag_link = Link::fromTextAndUrl($term->label(), $term->toUrl())->toString();
+          $tag_labels[] = '<div class="ai-context-tag">' . $tag_link . '</div>';
         }
-        $tags_markup = implode(', ', $tag_labels);
+        $tags_markup = '<div class="ai-context-tags">' . implode('', $tag_labels) . '</div>';
       }
       $form['context_items_table'][$context_id]['tags'] = [
         '#type' => 'item',
-        '#markup' => $tags_markup ?: '<em>' . $this->t('No tags') . '</em>',
+        '#markup' => Markup::create($tags_markup),
       ];
 
       // Inclusion type dropdown - disabled for global and unpublished items.
