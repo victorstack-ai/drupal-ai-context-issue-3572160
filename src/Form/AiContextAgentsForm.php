@@ -80,7 +80,17 @@ final class AiContextAgentsForm extends ConfigFormBase {
 
     $form['description'] = [
       '#type' => 'item',
-      '#markup' => '<p>' . $this->t('Configure AI context items for each agent to provide additional information to agents at runtime.') . '</p>',
+      '#markup' => '<p>' . $this->t('Configure context items for each agent to provide additional guidance during tasks.') . '</p>',
+    ];
+
+    $form['search'] = [
+      '#type' => 'search',
+      '#title' => $this->t('Search agents'),
+      '#title_display' => 'invisible',
+      '#placeholder' => $this->t('Search agents...'),
+      '#attributes' => [
+        'id' => 'ai-context-agents-search',
+      ],
     ];
 
     // Count published global context items (applies to all agents).
@@ -94,7 +104,7 @@ final class AiContextAgentsForm extends ConfigFormBase {
 
     $header = [
       $this->t('Agent'),
-      $this->t('Context Summary'),
+      $this->t('Context Inclusion'),
       $this->t('Operations'),
     ];
 
@@ -123,6 +133,8 @@ final class AiContextAgentsForm extends ConfigFormBase {
 
       $summary = !empty($summary_parts) ? implode('<br>', $summary_parts) : $this->t('No context items assigned');
 
+      $agent_description = $agent->get('description') ?? '';
+
       $row = [
         'data' => [
           'agent' => [
@@ -136,8 +148,8 @@ final class AiContextAgentsForm extends ConfigFormBase {
                   ['ai_agent' => $agent->id()]
                 )->toString() . '</strong>',
               ],
-              'id' => [
-                '#markup' => '<div class="description">' . $agent->id() . '</div>',
+              'description' => [
+                '#markup' => $this->getAgentDescription($agent),
               ],
             ],
           ],
@@ -157,6 +169,8 @@ final class AiContextAgentsForm extends ConfigFormBase {
             ),
           ],
         ],
+        'data-agent-name' => $agent->label(),
+        'data-agent-description' => $agent_description,
       ];
 
       $rows[] = $row;
@@ -167,7 +181,12 @@ final class AiContextAgentsForm extends ConfigFormBase {
       '#header' => $header,
       '#rows' => $rows,
       '#empty' => $this->t('No AI Agents found. You need to create AI Agents before configuring their context items.'),
+      '#attributes' => [
+        'id' => 'ai-context-agents-table',
+      ],
     ];
+
+    $form['#attached']['library'][] = 'ai_context/ai_context';
 
     // Don't show submit button since this is just a listing.
     return $form;
@@ -178,6 +197,47 @@ final class AiContextAgentsForm extends ConfigFormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     // No submission needed for overview form.
+  }
+
+  /**
+   * Gets a truncated description for an agent.
+   *
+   * @param \Drupal\ai_agents\AiAgentInterface $agent
+   *   The agent entity.
+   *
+   * @return string
+   *   The truncated description markup, or empty string if no description.
+   */
+  protected function getAgentDescription($agent): string {
+    $full_description = $agent->get('description') ?? '';
+    if (empty($full_description)) {
+      return '<div class="description"><em>' . $this->t('No description available') . '</em></div>';
+    }
+
+    // Truncate to ~60 characters without cutting words.
+    $display_description = $full_description;
+    $is_truncated = FALSE;
+    if (mb_strlen($full_description) > 60) {
+      $is_truncated = TRUE;
+      $truncated = mb_substr($full_description, 0, 60);
+      // Find the last space to avoid cutting words.
+      $last_space = mb_strrpos($truncated, ' ');
+      if ($last_space !== FALSE && $last_space > 20) {
+        $display_description = mb_substr($truncated, 0, $last_space) . '…';
+      }
+      else {
+        // No suitable space found, fall back to hard cut.
+        $display_description = $truncated . '…';
+      }
+    }
+
+    // Add title attribute and hover styling only for truncated descriptions.
+    if ($is_truncated) {
+      $escaped_title = htmlspecialchars($full_description, ENT_QUOTES, 'UTF-8');
+      return '<div class="description"><span title="' . $escaped_title . '" class="description-truncate">' . htmlspecialchars($display_description) . '</span></div>';
+    }
+
+    return '<div class="description">' . htmlspecialchars($display_description) . '</div>';
   }
 
 }

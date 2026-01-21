@@ -2,9 +2,12 @@ ai_context:
   css:
     theme:
       css/ai_context.css: {}
+  js:
+    js/ai_context_agents.js: {}
+  dependencies:
+    - core/once
 
 ai_context_overview:
   css:
     theme:
       css/ai_context_overview.css: {}
-

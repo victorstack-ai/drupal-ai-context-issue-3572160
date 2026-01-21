@@ -60,3 +60,15 @@
 .view-ai-context-items td.views-field-description__value .description-truncate * {
   display: inline;
 }
+
+/* Truncated description - indicate that hovering reveals full text */
+.description-truncate {
+  cursor: help;
+  border-bottom: 1px dotted var(--gin-color-text-light, #6c7985);
+  display: inline;
+}
+
+.description-truncate:hover {
+  border-bottom-style: solid;
+  color: var(--gin-color-primary, #003ecc);
+}
