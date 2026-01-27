@@ -293,6 +293,16 @@ final class AiContextItemForm extends ContentEntityForm {
       }
     }
 
+    // Set moderation_state default based on bundle's default_status setting.
+    // Content moderation uses its own dropdown ("Save as") which defaults to the
+    // workflow's default_moderation_state. We override this for new entities to
+    // respect the bundle's "Publish by default" setting.
+    if ($this->entity->isNew() && isset($form['moderation_state']['widget'][0]['state'])) {
+      // Map default_status to moderation state: TRUE = 'published', FALSE = 'draft'.
+      $default_moderation_state = $default_status ? 'published' : 'draft';
+      $form['moderation_state']['widget'][0]['state']['#default_value'] = $default_moderation_state;
+    }
+
     // Handle revision checkbox - it's added by ContentEntityForm::addRevisionableFormFields().
     // We need to modify it after parent::form() calls that method.
     if (isset($form['revision'])) {
