@@ -74,7 +74,7 @@ use Drupal\user\EntityOwnerTrait;
  *   show_revision_ui = TRUE,
  * )
  */
-final class AiContextItem extends EditorialContentEntityBase implements EntityOwnerInterface, EntityPublishedInterface {
+final class AiContextItem extends EditorialContentEntityBase implements EntityOwnerInterface {
   use EntityOwnerTrait;
   use StringTranslationTrait;
 
@@ -295,6 +295,12 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
 
+    $fields['created'] = BaseFieldDefinition::create('created')
+      ->setLabel(t('Created'))
+      ->setDescription(t('The time that the AI Context Item was created.'))
+      ->setRevisionable(TRUE)
+      ->setTranslatable(TRUE);
+
     return $fields;
   }
 
@@ -316,6 +322,16 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
    */
   public function getContent(): string {
     return (string) ($this->get('content')->value ?? '');
+  }
+
+  /**
+   * Gets the created timestamp.
+   *
+   * @return int
+   *   The created timestamp.
+   */
+  public function getCreatedTime(): int {
+    return (int) $this->get('created')->value;
   }
 
   /**

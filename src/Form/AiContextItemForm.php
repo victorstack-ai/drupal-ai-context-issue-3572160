@@ -169,6 +169,13 @@ final class AiContextItemForm extends ContentEntityForm {
       '#markup' => !$entity->isNew() ? $this->dateFormatter->format($entity->getChangedTime(), 'short') : $this->t('Not saved yet'),
       '#wrapper_attributes' => ['class' => ['entity-meta__last-saved']],
     ];
+    $form['meta']['created'] = [
+      '#type' => 'item',
+      '#title' => $this->t('Created'),
+      '#markup' => !$entity->isNew() && $entity->getCreatedTime() ? $this->dateFormatter->format($entity->getCreatedTime(), 'short') : $this->t('Not created yet'),
+      '#access' => !$entity->isNew(),
+      '#wrapper_attributes' => ['class' => ['entity-meta__created']],
+    ];
     $form['meta']['author'] = [
       '#type' => 'item',
       '#title' => $this->t('Author'),
@@ -200,6 +207,11 @@ final class AiContextItemForm extends ContentEntityForm {
           $form['uid']['widget'][0]['target_id']['#default_value'] = $this->currentUser->id();
         }
       }
+    }
+
+    // Move created field to author section.
+    if (isset($form['created'])) {
+      $form['created']['#group'] = 'author';
     }
 
     // Adjust form display.
