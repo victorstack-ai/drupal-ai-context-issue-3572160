@@ -12,6 +12,7 @@ third_party_settings:
     data: 'hash:5ede52a7d25fd4fecff0312d6cab1e78'
     label: 'Duplicate AI context item'
 id: ai_context_item_duplicate
+label: 'Duplicate AI context item'
 weight: 0
 events:
   eca_render__entity_operations_link_1:
