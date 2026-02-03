@@ -87,11 +87,6 @@ function _ai_context_add_to_workflow(): void {
  * Configures which diff builder plugins to use for each ai_context_item field.
  */
 function _ai_context_configure_diff_fields(): void {
-  // Check if diff module is installed.
-  if (!\Drupal::moduleHandler()->moduleExists('diff')) {
-    return;
-  }
-
   $config_factory = \Drupal::configFactory();
   $config = $config_factory->getEditable('diff.plugins');
 
@@ -213,23 +208,21 @@ function ai_context_uninstall(): void {
   }
 
   // Remove diff plugin settings for ai_context_item fields.
-  if (\Drupal::moduleHandler()->moduleExists('diff')) {
-    $config = $config_factory->getEditable('diff.plugins');
-    $fields = $config->get('fields') ?? [];
-    // Remove all ai_context_item field settings.
-    foreach (array_keys($fields) as $field_key) {
-      if (is_array($fields[$field_key]) || str_starts_with($field_key, 'ai_context_item.')) {
-        // Check nested structure.
-        if ($field_key === 'ai_context_item') {
-          unset($fields[$field_key]);
-        }
+  $config = $config_factory->getEditable('diff.plugins');
+  $fields = $config->get('fields') ?? [];
+  // Remove all ai_context_item field settings.
+  foreach (array_keys($fields) as $field_key) {
+    if (is_array($fields[$field_key]) || str_starts_with($field_key, 'ai_context_item.')) {
+      // Check nested structure.
+      if ($field_key === 'ai_context_item') {
+        unset($fields[$field_key]);
       }
     }
-    // Also check for the nested structure format.
-    if (isset($fields['ai_context_item'])) {
-      unset($fields['ai_context_item']);
-    }
-    $config->set('fields', $fields);
-    $config->save();
   }
+  // Also check for the nested structure format.
+  if (isset($fields['ai_context_item'])) {
+    unset($fields['ai_context_item']);
+  }
+  $config->set('fields', $fields);
+  $config->save();
 }

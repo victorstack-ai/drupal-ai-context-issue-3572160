@@ -6,6 +6,7 @@ package: AI
 dependencies:
   - ai:ai
   - ai_agents:ai_agents
+  - diff:diff
   - drupal:content_moderation
   - drupal:taxonomy
   - drupal:views
