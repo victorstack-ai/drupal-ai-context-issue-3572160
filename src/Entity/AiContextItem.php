@@ -295,6 +295,28 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
 
+    // Parent context item field - enables subcontext hierarchies.
+    $fields['parent'] = BaseFieldDefinition::create('entity_reference')
+      ->setLabel(t('Parent context'))
+      ->setDescription(t('Optional parent context item.'))
+      ->setSetting('target_type', 'ai_context_item')
+      ->setRevisionable(TRUE)
+      ->setDisplayOptions('form', [
+        'type' => 'entity_reference_autocomplete',
+        'weight' => -4,
+        'settings' => [
+          'match_operator' => 'CONTAINS',
+          'size' => '60',
+          'placeholder' => '',
+        ],
+      ])
+      ->setDisplayOptions('view', [
+        'type' => 'entity_reference_label',
+        'weight' => -4,
+      ])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
     $fields['created'] = BaseFieldDefinition::create('created')
       ->setLabel(t('Created'))
       ->setDescription(t('The time that the AI Context Item was created.'))
@@ -498,6 +520,69 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
     }
 
     return FALSE;
+  }
+
+  /**
+   * Gets the parent context item.
+   *
+   * @return \Drupal\ai_context\Entity\AiContextItem|null
+   *   The parent context item, or NULL if this is a top-level item.
+   */
+  public function getParent(): ?AiContextItem {
+    $parent = $this->get('parent')->entity;
+    return $parent instanceof AiContextItem ? $parent : NULL;
+  }
+
+  /**
+   * Checks if this context item has a parent.
+   *
+   * @return bool
+   *   TRUE if this item has a parent context item.
+   */
+  public function hasParent(): bool {
+    return !$this->get('parent')->isEmpty();
+  }
+
+  /**
+   * Gets the parent context item ID.
+   *
+   * @return int|null
+   *   The parent context item ID, or NULL if this is a top-level item.
+   */
+  public function getParentId(): ?int {
+    $target_id = $this->get('parent')->target_id;
+    return $target_id ? (int) $target_id : NULL;
+  }
+
+  /**
+   * Gets the child context items.
+   *
+   * @return \Drupal\ai_context\Entity\AiContextItem[]
+   *   Array of child context items.
+   */
+  public function getChildren(): array {
+    $storage = \Drupal::entityTypeManager()->getStorage('ai_context_item');
+    $ids = $storage->getQuery()
+      ->condition('parent', $this->id())
+      ->accessCheck(TRUE)
+      ->execute();
+    return $ids ? $storage->loadMultiple($ids) : [];
+  }
+
+  /**
+   * Checks if this context item has children.
+   *
+   * @return bool
+   *   TRUE if this item has child context items.
+   */
+  public function hasChildren(): bool {
+    $storage = \Drupal::entityTypeManager()->getStorage('ai_context_item');
+    $count = $storage->getQuery()
+      ->condition('parent', $this->id())
+      ->accessCheck(TRUE)
+      ->count()
+      ->execute();
+    return $count > 0;
   }
 
 }

@@ -150,6 +150,13 @@ function _ai_context_configure_diff_fields(): void {
         'compare_entity_reference' => 'label',
       ],
     ],
+    'ai_context_item.parent' => [
+      'type' => 'entity_reference_field_diff_builder',
+      'settings' => [
+        'show_header' => 1,
+        'compare_entity_reference' => 'label',
+      ],
+    ],
   ];
 
   // Set each field individually using the dotted path notation.

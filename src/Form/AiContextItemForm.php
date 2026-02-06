@@ -389,6 +389,16 @@ final class AiContextItemForm extends ContentEntityForm {
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
 
+    // Prevent self-referencing parent.
+    /** @var \Drupal\ai_context\Entity\AiContextItem $entity */
+    $entity = $this->entity;
+    if (!$entity->isNew()) {
+      $parent_value = $form_state->getValue(['parent', 0, 'target_id']);
+      if ($parent_value && (string) $parent_value === (string) $entity->id()) {
+        $form_state->setErrorByName('parent', $this->t('A context item cannot be its own parent.'));
+      }
+    }
+
     // Check if marking as global would exceed the limit.
     $isGlobal = $form_state->getValue(['is_global', 'value']);
     if (!$isGlobal) {
@@ -397,9 +407,6 @@ final class AiContextItemForm extends ContentEntityForm {
 
     $maxGlobalItems = (int) ($this->configFactory->get('ai_context.settings')->get('max_global_items') ?? 3);
     $currentGlobalCount = $this->countGlobalItems();
-
-    /** @var \Drupal\ai_context\Entity\AiContextItem $entity */
-    $entity = $this->entity;
     $entityIsGlobal = !$entity->isNew() && $entity->isGlobal();
 
     // Adjust count if current entity is already global.
