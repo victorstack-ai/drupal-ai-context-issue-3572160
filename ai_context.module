@@ -12,6 +12,67 @@ use Drupal\Core\Render\Element;
 use Drupal\Core\Render\Markup;
 
 /**
+ * Implements hook_cron().
+ *
+ * Purges old usage records based on configured limits.
+ */
+function ai_context_cron(): void {
+  $config = \Drupal::config('ai_context.settings');
+  $max_records = (int) $config->get('usage_max_records');
+  $max_age = (int) $config->get('usage_max_age');
+
+  if ($max_records <= 0 && $max_age <= 0) {
+    return;
+  }
+
+  $storage = \Drupal::entityTypeManager()->getStorage('ai_context_usage');
+  $deleted_count = 0;
+
+  // Delete records older than max_age.
+  if ($max_age > 0) {
+    $cutoff = \Drupal::time()->getRequestTime() - $max_age;
+    $old_ids = $storage->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('changed', $cutoff, '<')
+      ->execute();
+
+    if (!empty($old_ids)) {
+      $storage->delete($storage->loadMultiple($old_ids));
+      $deleted_count += count($old_ids);
+    }
+  }
+
+  // Delete records exceeding max_records (keep newest).
+  if ($max_records > 0) {
+    $total = $storage->getQuery()
+      ->accessCheck(FALSE)
+      ->count()
+      ->execute();
+
+    if ($total > $max_records) {
+      $excess = $total - $max_records;
+      // Get oldest records to delete.
+      $excess_ids = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->sort('changed', 'ASC')
+        ->range(0, $excess)
+        ->execute();
+
+      if (!empty($excess_ids)) {
+        $storage->delete($storage->loadMultiple($excess_ids));
+        $deleted_count += count($excess_ids);
+      }
+    }
+  }
+
+  if ($deleted_count > 0) {
+    \Drupal::logger('ai_context')->notice('Purged @count usage records during cron.', [
+      '@count' => $deleted_count,
+    ]);
+  }
+}
+
+/**
  * Implements hook_theme().
  */
 function ai_context_theme(): array {

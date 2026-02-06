@@ -20,6 +20,16 @@ This module relies on the following dependencies:
 
 Install as you would normally install a contributed Drupal module.
 
+After enabling the module:
+
+1. Create one or more AI Agents (required for agent-side configuration):
+   - Go to `/admin/config/ai/agents` and add an AI Agent.
+2. Create context items:
+   - Go to `/admin/ai/context/items` and add AI Context Items.
+3. Configure agent context pools:
+   - Go to `/admin/ai/context/settings/agents` and assign context items to each
+     agent.
+
 ## FEATURES
 
 - **Context Management**: Create and manage AI context item entities with markdown

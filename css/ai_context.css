@@ -61,6 +61,26 @@
   display: inline;
 }
 
+/* AI Context Usage view - compact exposed filters */
+.view-ai-context-usage .views-exposed-form .form--inline {
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+
+.view-ai-context-usage .views-exposed-form .form-item {
+  margin-block: 0;
+}
+
+.view-ai-context-usage .views-exposed-form .form-item input[type="text"],
+.view-ai-context-usage .views-exposed-form .form-item input[type="number"] {
+  width: 20ch;
+  min-width: 10ch;
+}
+
+.view-ai-context-usage .views-exposed-form .form-item-target-entity-id input {
+  width: 6ch;
+} 
+
 /* Preserve whitespace in target entity lists */
 .ai-context-target {
   white-space: normal;

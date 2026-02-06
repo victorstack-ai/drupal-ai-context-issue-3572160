@@ -64,6 +64,39 @@ ai_context.context_agents:
   requirements:
     _permission: 'administer ai context'
 
+# Usage settings sub-route
+ai_context.settings.usage:
+  path: '/admin/ai/context/settings/usage'
+  defaults:
+    _form: '\Drupal\ai_context\Form\AiContextUsageSettingsForm'
+    _title: 'Context Usage Settings'
+  requirements:
+    _permission: 'administer ai context'
+
+# Usage clear confirmation form
+ai_context.usage_clear_confirm:
+  path: '/admin/ai/context/settings/usage/clear'
+  defaults:
+    _form: '\Drupal\ai_context\Form\AiContextUsageClearForm'
+    _title: 'Clear usage records'
+  requirements:
+    _permission: 'administer ai context'
+
+# Single usage record view (watchdog-style).
+ai_context.usage_record:
+  path: '/admin/ai/context/usage/{ai_context_usage}'
+  defaults:
+    _controller: '\Drupal\ai_context\Controller\AiContextUsageRecordController::view'
+    _title_callback: '\Drupal\ai_context\Controller\AiContextUsageRecordController::title'
+  requirements:
+    _permission: 'view ai context usage'
+    _ai_context_usage_access: 'TRUE'
+  options:
+    parameters:
+      ai_context_usage:
+        type: entity:ai_context_usage
+    _admin_route: TRUE
+
 # Agent context edit form
 ai_context.context_agent_edit:
   path: '/admin/ai/context/settings/agents/{ai_agent}/edit'

@@ -11,6 +11,13 @@ ai_context.collection_tab:
   title: 'Context Items'
   weight: 0
 
+# Usage tab - top level (route provided by View)
+ai_context.usage_tab:
+  route_name: view.ai_context_usage.page_usage
+  base_route: ai_context.overview
+  title: 'Usage'
+  weight: 5
+
 # Settings tab - top level
 ai_context.settings_tab:
   route_name: ai_context.settings.general
@@ -37,6 +44,12 @@ ai_context.settings.context_agents_tab:
   parent_id: ai_context.settings_tab
   weight: 20
 
+ai_context.settings.usage_tab:
+  route_name: ai_context.settings.usage
+  title: 'Usage'
+  parent_id: ai_context.settings_tab
+  weight: 30
+
 entity.ai_context_item.canonical:
   route_name: entity.ai_context_item.canonical
   base_route: entity.ai_context_item.canonical
@@ -54,3 +67,9 @@ entity.ai_context_item.delete_form:
   base_route: entity.ai_context_item.canonical
   title: 'Delete'
   weight: 20
+
+entity.ai_context_item.version_history:
+  route_name: entity.ai_context_item.version_history
+  title: 'Revisions'
+  base_route: entity.ai_context_item.canonical
+  weight: 30

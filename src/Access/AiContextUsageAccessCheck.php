@@ -10,12 +10,12 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Routing\Access\AccessInterface;
 
 /**
- * Access check for the AI Context overview page.
+ * Access check for the AI Context usage page.
  */
-class OverviewPageAccessCheck implements AccessInterface {
+class AiContextUsageAccessCheck implements AccessInterface {
 
   /**
-   * Constructs an OverviewPageAccessCheck object.
+   * Constructs an AiContextUsageAccessCheck object.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory service.
@@ -25,16 +25,16 @@ class OverviewPageAccessCheck implements AccessInterface {
   ) {}
 
   /**
-   * Checks access to the overview page based on settings.
+   * Checks access to the usage page based on settings.
    *
    * @return \Drupal\Core\Access\AccessResultInterface
    *   The access result.
    */
   public function access(): AccessResultInterface {
     $config = $this->configFactory->get('ai_context.settings');
-    $show_overview = $config->get('show_overview_page') ?? TRUE;
+    $tracking_enabled = $config->get('usage_tracking_enabled') ?? TRUE;
 
-    return AccessResult::allowedIf((bool) $show_overview)
+    return AccessResult::allowedIf((bool) $tracking_enabled)
       ->addCacheableDependency($config);
   }
 

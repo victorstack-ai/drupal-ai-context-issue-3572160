@@ -6,6 +6,13 @@ services:
     tags:
       - { name: access_check, applies_to: _ai_context_overview_access }
 
+  ai_context.access_check.usage_page:
+    class: Drupal\ai_context\Access\AiContextUsageAccessCheck
+    arguments:
+      - '@config.factory'
+    tags:
+      - { name: access_check, applies_to: _ai_context_usage_access }
+
   logger.channel.ai_context:
     class: Drupal\Core\Logger\LoggerChannel
     factory: ['@logger.factory', get]
@@ -43,9 +50,31 @@ services:
       - '@ai_context.renderer'
       - '@ai_context.entity_target_resolver'
 
+  ai_context.usage_tracker:
+    class: Drupal\ai_context\Service\AiContextUsageTracker
+    arguments:
+      - '@entity_type.manager'
+      - '@config.factory'
+
   ai_context.system_prompt_subscriber:
     class: Drupal\ai_context\EventSubscriber\SystemPromptSubscriber
-    arguments: ['@ai_context.selector']
+    arguments:
+      - '@ai_context.selector'
+      - '@ai_context.usage_tracker'
+      - '@current_route_match'
+      - '@request_stack'
+    tags:
+      - { name: event_subscriber }
+
+  ai_context.agent_tool_subscriber:
+    class: Drupal\ai_context\EventSubscriber\AiContextAgentToolSubscriber
+    arguments:
+      - '@ai_context.usage_tracker'
+    tags:
+      - { name: event_subscriber }
+
+  ai_context.route_subscriber:
+    class: Drupal\ai_context\Routing\AiContextRouteSubscriber
     tags:
       - { name: event_subscriber }
 

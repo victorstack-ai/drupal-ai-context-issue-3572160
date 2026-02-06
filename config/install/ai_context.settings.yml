@@ -10,3 +10,6 @@ target_entity_types:
   - taxonomy_term
   - canvas_page
   - media
+usage_tracking_enabled: true
+usage_max_records: 10000
+usage_max_age: 31536000

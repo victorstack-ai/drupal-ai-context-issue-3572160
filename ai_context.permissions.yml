@@ -50,3 +50,7 @@ view scheduled ai context item:
   title: 'View scheduled AI Context Item'
   description: 'View AI Context Items that are scheduled for publishing.'
   restrict access: true
+view ai context usage:
+  title: 'View AI Context Usage'
+  description: 'View the AI Context usage tracking page.'
+  restrict access: true

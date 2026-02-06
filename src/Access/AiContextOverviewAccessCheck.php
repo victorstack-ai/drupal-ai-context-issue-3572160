@@ -15,7 +15,7 @@ use Drupal\Core\Routing\Access\AccessInterface;
 class AiContextOverviewAccessCheck implements AccessInterface {
 
   /**
-   * Constructs an OverviewPageAccessCheck object.
+   * Constructs an AiContextOverviewAccessCheck object.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory service.

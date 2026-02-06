@@ -5,6 +5,7 @@
  * Install, update and uninstall functions for the AI Context module.
  */
 
+use Drupal\Core\Config\FileStorage;
 use Drupal\workflows\Entity\Workflow;
 
 /**
@@ -91,11 +92,12 @@ function _ai_context_configure_diff_fields(): void {
   $config = $config_factory->getEditable('diff.plugins');
 
   // Define field settings for ai_context_item.
-  // Field types: string -> core_field_diff_builder
-  //              text_long -> text_field_diff_builder
-  //              entity_reference -> entity_reference_field_diff_builder
-  //              boolean -> core_field_diff_builder
-  //              dynamic_entity_reference -> dynamic_entity_reference_field_diff_builder
+  // Field types:
+  // - string: core_field_diff_builder.
+  // - text_long: text_field_diff_builder.
+  // - entity_reference: entity_reference_field_diff_builder.
+  // - boolean: core_field_diff_builder.
+  // - dynamic_entity_reference: dynamic_entity_reference_field_diff_builder.
   $field_settings = [
     'ai_context_item.label' => [
       'type' => 'core_field_diff_builder',
@@ -219,16 +221,9 @@ function ai_context_uninstall(): void {
   $fields = $config->get('fields') ?? [];
   // Remove all ai_context_item field settings.
   foreach (array_keys($fields) as $field_key) {
-    if (is_array($fields[$field_key]) || str_starts_with($field_key, 'ai_context_item.')) {
-      // Check nested structure.
-      if ($field_key === 'ai_context_item') {
-        unset($fields[$field_key]);
-      }
+    if ($field_key === 'ai_context_item' || str_starts_with($field_key, 'ai_context_item.')) {
+      unset($fields[$field_key]);
     }
-  }
-  // Also check for the nested structure format.
-  if (isset($fields['ai_context_item'])) {
-    unset($fields['ai_context_item']);
   }
   $config->set('fields', $fields);
   $config->save();
