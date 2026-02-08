@@ -233,6 +233,25 @@ final class AiContextItemForm extends ContentEntityForm {
       // Use after_build to ensure format is set after widget processing.
       $form['description']['widget'][0]['#after_build'][] = [static::class, 'afterBuildForcePlainText'];
     }
+
+    // Handle purpose field.
+    if (isset($form['purpose']['widget'][0])) {
+      $form['purpose']['widget'][0]['value']['#title'] = $this->t('Purpose');
+      $form['purpose']['widget'][0]['value']['#description'] = $this->t("Explain what context item is for, so AI knows when to use it.");
+      // Force plain_text format and hide selector.
+      // @todo this should go away when switching to markdown editor
+      if (isset($form['purpose']['widget'][0]['format'])) {
+        $form['purpose']['widget'][0]['format']['#value'] = 'plain_text';
+        $form['purpose']['widget'][0]['format']['#default_value'] = 'plain_text';
+        if (isset($form['purpose']['widget'][0]['format']['#options'])) {
+          $format_label = $form['purpose']['widget'][0]['format']['#options']['plain_text'] ?? 'Plain text';
+          $form['purpose']['widget'][0]['format']['#options'] = ['plain_text' => $format_label];
+        }
+        $form['purpose']['widget'][0]['format']['#access'] = FALSE;
+      }
+      // Use after_build to ensure format is set after widget processing.
+      $form['purpose']['widget'][0]['#after_build'][] = [static::class, 'afterBuildForcePlainText'];
+    }
     
     // Handle content field.
     if (isset($form['content']['widget'][0])) {
@@ -502,8 +521,12 @@ final class AiContextItemForm extends ContentEntityForm {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
-    // Ensure description and content fields use plain_text format.
+    // Ensure fields use plain_text format.
     // @todo this should go away when switching to markdown editor
+    $purpose_value = $form_state->getValue(['purpose', 0, 'value']);
+    if ($purpose_value !== NULL) {
+      $form_state->setValue(['purpose', 0, 'format'], 'plain_text');
+    }
     $description_value = $form_state->getValue(['description', 0, 'value']);
     if ($description_value !== NULL) {
       $form_state->setValue(['description', 0, 'format'], 'plain_text');

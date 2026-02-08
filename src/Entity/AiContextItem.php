@@ -156,7 +156,35 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
 
     $fields['description'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Description'))
-      ->setDescription(t('Brief description of the context item for admin reference.'))
+      ->setDescription(t("Brief description of the context item for internal admin reference."))
+      ->setRequired(TRUE)
+      ->setRevisionable(TRUE)
+      ->setDisplayOptions('form', [
+        'type' => 'text_textarea',
+        'weight' => 1,
+        'settings' => [
+          'rows' => 3,
+          'placeholder' => '',
+          'allowed_formats' => ['plain_text'],
+        ],
+      ])
+      ->setDisplayOptions('view', [
+        'type' => 'text_default',
+        'weight' => 1,
+      ])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE)
+      ->setDefaultValue([
+        [
+          'value' => '',
+          'format' => 'plain_text',
+        ],
+      ]);
+
+    $fields['purpose'] = BaseFieldDefinition::create('text_long')
+      ->setLabel(t('Purpose'))
+      ->setDescription(t("Explain what the context item is good for, so AI will know when to use it."))
+      ->setRequired(TRUE)
       ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'text_textarea',
@@ -183,6 +211,7 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
     $fields['content'] = BaseFieldDefinition::create('text_long')
       ->setLabel(t('Content'))
       ->setDescription(t('Reusable guidance for agents. Keep concise and actionable. Markdown allowed.'))
+      ->setRequired(TRUE)
       ->setRevisionable(TRUE)
       ->setDisplayOptions('form', [
         'type' => 'text_textarea',
@@ -324,6 +353,16 @@ final class AiContextItem extends EditorialContentEntityBase implements EntityOw
       ->setTranslatable(TRUE);
 
     return $fields;
+  }
+
+  /**
+   * Gets the purpose.
+   *
+   * @return string
+   *   The purpose.
+   */
+  public function getPurpose(): string {
+    return (string) ($this->get('purpose')->value ?? '');
   }
 
   /**
