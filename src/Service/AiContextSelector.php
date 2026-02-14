@@ -32,6 +32,7 @@ final class AiContextSelector {
     private readonly AiContextRouter $router,
     private readonly AiContextRenderer $renderer,
     private readonly AiContextEntityTargetResolver $entityTargetResolver,
+    private readonly AiContextScopeMatcher $scopeMatcher,
   ) {}
 
   /**
@@ -80,7 +81,10 @@ final class AiContextSelector {
     // Items that don't match the current entity target are excluded.
     $targetMatchedItems = [];
     foreach ($allItems as $id => $item) {
-      if ($item->matchesTargetEntity($currentEntityType, $currentEntityId)) {
+      if ($this->scopeMatcher->matches($item, [
+        'entity_type' => $currentEntityType,
+        'entity_id' => $currentEntityId,
+      ])) {
         $targetMatchedItems[$id] = $item;
       }
     }
@@ -128,7 +132,10 @@ final class AiContextSelector {
       $always = array_keys(array_filter($alwaysEntities, function ($entity) use ($globalIds, $currentEntityType, $currentEntityId) {
         return $entity->isPublished()
           && !in_array((string) $entity->id(), $globalIds, TRUE)
-          && $entity->matchesTargetEntity($currentEntityType, $currentEntityId);
+          && $this->scopeMatcher->matches($entity, [
+            'entity_type' => $currentEntityType,
+            'entity_id' => $currentEntityId,
+          ]);
       }));
     }
 

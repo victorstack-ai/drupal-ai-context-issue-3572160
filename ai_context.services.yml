@@ -49,6 +49,19 @@ services:
       - '@ai_context.router'
       - '@ai_context.renderer'
       - '@ai_context.entity_target_resolver'
+      - '@ai_context.scope_matcher'
+
+  ai_context.scope_manager:
+    class: Drupal\ai_context\AiContextScopeManager
+    arguments:
+      - '@container.namespaces'
+      - '@cache.discovery'
+      - '@module_handler'
+
+  ai_context.scope_matcher:
+    class: Drupal\ai_context\Service\AiContextScopeMatcher
+    arguments:
+      - '@ai_context.scope_manager'
 
   ai_context.usage_tracker:
     class: Drupal\ai_context\Service\AiContextUsageTracker

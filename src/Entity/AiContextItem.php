@@ -12,6 +12,7 @@ use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Link;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\ai_context\Scope\AiContextScopeItemInterface;
 use Drupal\user\EntityOwnerInterface;
 use Drupal\user\EntityOwnerTrait;
 
@@ -74,7 +75,7 @@ use Drupal\user\EntityOwnerTrait;
  *   show_revision_ui = TRUE,
  * )
  */
-final class AiContextItem extends EditorialContentEntityBase implements EntityOwnerInterface {
+final class AiContextItem extends EditorialContentEntityBase implements EntityOwnerInterface, AiContextScopeItemInterface {
   use EntityOwnerTrait;
   use StringTranslationTrait;
 
